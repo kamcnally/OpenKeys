@@ -167,3 +167,10 @@ frustrating feedback**. This file records those choices and why.
     MIDI starts without the Connect button; the audio still waits for the first tap, as browsers require. The
     last-used keyboard is picked by name. If it isn't there but exactly one other input is, that one is used:
     USB-MIDI adapters don't always report the same name.
+45. **Flow mode stops at a missed note instead of running away.** The music runs at the chosen tempo like Play
+    along, but when a note lands unplayed it stops just past it and waits like Wait mode, then flows on from
+    there. Each extra pause shifts the rest of the piece; the learner is never left behind. A note up to
+    120 ms late costs nothing (normal timing jitter must not stall the music), a right key up to 300 ms early
+    counts, and the other hand plays as the music passes its notes, so it pauses too. Timing is not graded
+    (a note the music waited for is "late" but still counts as right). The gate follows Pianly's practice
+    gate (github.com/KeerCode/Pianly, `src/practice/practiceGate.js`, MIT); the idea was reused, not the code.

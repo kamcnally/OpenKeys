@@ -12,7 +12,7 @@ export type FollowerFeedback =
   | { type: 'done' };
 
 export interface Follower {
-  readonly kind: 'wait' | 'playalong' | 'followme';
+  readonly kind: 'wait' | 'playalong' | 'followme' | 'flow';
   readonly timingJudged: boolean;
   onNote(e: NoteEvent): FollowerFeedback[];
   tick(now: number): FollowerFeedback[];
