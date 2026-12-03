@@ -30,6 +30,9 @@ export interface NoteBar {
   fill: string;
   alpha: number;
   label?: string;
+  /** Kid mode: label colour on light note colours, and a large label sized to the bar. */
+  labelColor?: string;
+  bigLabel?: boolean;
 }
 
 /** A note as a flat bar exactly as wide as its key. Black-key notes are a shade darker. */
@@ -48,10 +51,10 @@ export function drawNoteBar(ctx: CanvasRenderingContext2D, key: { left: number; 
     ctx.fillStyle = OK.ink;
     ctx.fillRect(x, top, bw, bottom - top);
   }
-  const size = bw >= 26 ? 13 : 10;
+  const size = n.bigLabel ? Math.round(Math.max(10, Math.min(26, bw * 0.6, bottom - top - 8))) : bw >= 26 ? 13 : 10;
   if (n.label && bottom - top > size + 6 && bw > 12) {
     ctx.globalAlpha = 1;
-    ctx.fillStyle = n.fill === OK.purpleSoft && !key.black ? OK.ink : OK.white;
+    ctx.fillStyle = n.labelColor ?? (n.fill === OK.purpleSoft && !key.black ? OK.ink : OK.white);
     ctx.font = `500 ${size}px Inter, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     // The name rides at the bottom edge and stays readable while the note runs into its key.

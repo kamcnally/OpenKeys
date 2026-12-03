@@ -15,6 +15,10 @@ interface Props {
   lookAheadSec: number;
   dark: boolean;
   showNames: boolean;
+  /** Kid mode: colour each note by its name, and always label it. */
+  noteColor?: (midi: number) => string;
+  /** Kid mode: note label text (default: the note name). */
+  noteLabel?: (midi: number) => string;
 }
 
 /**
@@ -22,7 +26,7 @@ interface Props {
  * the keyboard and shares its geometry, so every note runs straight into the key that plays it.
  * Bar length = duration; the hands have their own colours; the lane of a struck key lights up.
  */
-export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, showNames }: Props) {
+export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, showNames, noteColor, noteLabel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -105,15 +109,21 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
         if (n.startBeat > end) break;
         const k = lanes.get(n.midi);
         if (!k) continue;
-        const top = yOf(n.startBeat + n.durationBeats);
-        const bottom = yOf(n.startBeat);
-        if (bottom < 0 || top > h) continue;
         const mark = practiceLive.marks.get(n.id);
-        const fill = mark ? verdictHex(mark, dark) : n.hand === 'L' ? col.L : col.R;
+        const kid = !!noteColor && practised(n.hand);
+        // Kid mode: a note still to play rests on the keys while the music waits, never sinks into them.
+        const sink = kid && !mark ? Math.max(0, yOf(n.startBeat) - h) : 0;
+        const top = yOf(n.startBeat + n.durationBeats) - sink;
+        const bottom = yOf(n.startBeat) - sink;
+        if (bottom < 0 || top > h) continue;
+        // Kid mode: a note the music waited for still counts as right, so it shows green.
+        const verdict = kid && (mark === 'late' || mark === 'early') ? 'perfect' : mark;
+        const fill = verdict ? verdictHex(verdict, dark) : kid ? noteColor(n.midi) : n.hand === 'L' ? col.L : col.R;
         // The other hand is context, not a cue: faint and unnamed.
         const cue = !!mark || practised(n.hand);
         const alpha = mark === 'missed' ? 0.45 : cue ? 1 : 0.28;
-        drawNoteBar(ctx, k, w, { top, bottom, floor: h, fill, alpha, label: showNames && cue ? midiToName(n.midi, false, false) : undefined });
+        const label = (showNames || kid) && cue ? (noteLabel ?? ((m: number) => midiToName(m, false, false)))(n.midi) : undefined;
+        drawNoteBar(ctx, k, w, { top, bottom, floor: h, fill, alpha, label, bigLabel: kid, labelColor: kid && !mark ? OK.ink : undefined });
       }
     };
     raf = requestAnimationFrame(draw);
@@ -121,7 +131,7 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [score, low, high, hands, lookAheadSec, dark, showNames]);
+  }, [score, low, high, hands, lookAheadSec, dark, showNames, noteColor, noteLabel]);
 
   return (
     <div className="falling-wrap">
