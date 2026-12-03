@@ -6,6 +6,7 @@ import { midiToName } from '../../core/music';
 import { practiceLive, verdictHex } from './live';
 import { liveKeys } from '../live';
 import { OK, canvasColors } from '../design/palette';
+import { makeSmoother } from '../../core/kid/staff';
 
 interface Props {
   score: Score;
@@ -62,10 +63,12 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
       ctx.globalAlpha = 1;
     };
 
+    const smooth = makeSmoother();
     const draw = () => {
       raf = requestAnimationFrame(draw);
       if (!w || !h) return;
-      const beat = practiceLive.getBeat();
+      // Kid mode: extrapolate between clock updates so the notes glide.
+      const beat = noteColor ? smooth(practiceLive.getBeat(), performance.now()) : practiceLive.getBeat();
       const spb = practiceLive.secPerBeat || 0.5;
       const visBeats = Math.max(0.5, lookAheadSec / spb);
       const pxPerBeat = h / visBeats;
