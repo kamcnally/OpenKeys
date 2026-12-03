@@ -20,6 +20,8 @@ export interface TakeOptions {
   /** Review item being drilled (graded on finish). */
   reviewId?: string | null;
   anyPitch?: boolean;
+  /** Overrides the metronome setting for this take (kid mode listens without clicks). */
+  metronome?: boolean;
   /** Called with the result before it is saved (drills adapt their level). */
   onResult?: (r: TakeResult) => void;
 }
@@ -97,7 +99,7 @@ class PracticeController {
       source,
       accompaniment: s.accompaniment,
       appAudioAllowed: !micMode || s.micAllowSpeakerPlayback || opts.mode === 'listen',
-      metronome: s.metronome,
+      metronome: opts.metronome ?? s.metronome,
       subdivision: s.subdivision,
       countInBars: opts.mode === 'wait' || opts.mode === 'followme' || opts.mode === 'flow' ? 0 : s.countInBars,
       chordWindow: s.chordWindowMs / 1000,
