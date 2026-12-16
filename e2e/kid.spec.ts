@@ -101,3 +101,47 @@ test('kid mode: a song imported in the Library shows under My songs and plays', 
   await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
   await expect(page.locator('.keyboard.kid .key.white')).toHaveCount(21);
 });
+
+test('kid mode: the music switch turns the backing music off and on', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/?kid');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'virtual' }));
+  await page.getByRole('button', { name: /Mary Had a Little Lamb/ }).click();
+  const music = page.getByRole('radiogroup', { name: 'Background music' });
+  // On by default.
+  await expect(music.getByRole('radio', { name: 'On' })).toHaveAttribute('aria-checked', 'true');
+  await music.getByRole('radio', { name: 'Off' }).click();
+  await expect(music.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+  // Count the backing notes the app plays (bass and chords sit below middle C).
+  await page.evaluate(() => {
+    const g = globalThis as unknown as { __openkeys: { runtime: { engine: { player: { playNow: (n: { midi: number }[], d?: number) => void } } } }; __backing: number };
+    const player = g.__openkeys.runtime.engine.player;
+    const orig = player.playNow.bind(player);
+    g.__backing = 0;
+    player.playNow = (notes, d) => {
+      g.__backing += notes.filter((n) => n.midi < 60).length;
+      orig(notes, d);
+    };
+  });
+  await page.getByRole('button', { name: /Play/ }).click();
+  // The switch can't change mid-song.
+  await expect(music.getByRole('radio', { name: 'On' })).toBeDisabled();
+  for (let i = 0; i < 8; i++) {
+    const midi = await page.waitForFunction(() => {
+      const el = document.querySelector('.keyboard.kid .key.up-R');
+      return el ? Number((el as HTMLElement).dataset.midi) : false;
+    }, undefined, { timeout: 15_000 });
+    const k = KEY[(await midi.jsonValue()) as number];
+    await page.keyboard.down(k);
+    await page.waitForTimeout(50);
+    await page.keyboard.up(k);
+    await page.waitForTimeout(50);
+  }
+  expect(await page.evaluate(() => (globalThis as unknown as { __backing: number }).__backing)).toBe(0);
+  await page.getByRole('button', { name: /Stop/ }).click();
+  // The choice is remembered.
+  await page.reload();
+  await page.getByRole('button', { name: /Mary Had a Little Lamb/ }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Background music' }).getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+});

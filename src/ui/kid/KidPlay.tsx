@@ -35,6 +35,7 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   const dark = useDark();
   const short = useMedia('(max-height: 620px)');
   const view = useApp((s) => s.settings.kidView);
+  const music = useApp((s) => s.settings.kidMusic);
   const updateSettings = useApp((s) => s.updateSettings);
   // The melody with its left hand (built-in songs: this project's backing part); the app plays the left hand.
   const score = song.score;
@@ -53,16 +54,16 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   const start = useCallback(() => {
     setDone(null);
     void runtime.ensureAudio();
-    void practice.start({ mode: 'flow', hands: 'R', tempoFactor: KID_TEMPO, range: null, loop: false, leadInSec: view === 'staff' ? STAFF_LEAD_IN : LEAD_IN, accompaniment: true });
-  }, [view]);
+    void practice.start({ mode: 'flow', hands: 'R', tempoFactor: KID_TEMPO, range: null, loop: false, leadInSec: view === 'staff' ? STAFF_LEAD_IN : LEAD_IN, accompaniment: music });
+  }, [view, music]);
 
-  /** Listen: the app plays the whole song (both hands) at the same speed, without waiting. */
+  /** Listen: the app plays the song (with its backing music when that is on) at the same speed, without waiting. */
   const listen = useCallback(() => {
     setDone(null);
     void runtime.ensureAudio();
     // Listen has no lead-in of its own: count in for as many bars as the first notes need to fall.
-    void practice.start({ mode: 'listen', hands: 'both', tempoFactor: KID_TEMPO, range: null, loop: false, metronome: false, countInBars: countInBarsFor(score, view === 'staff' ? STAFF_LEAD_IN : LEAD_IN), accompaniment: true });
-  }, [score, view]);
+    void practice.start({ mode: 'listen', hands: music ? 'both' : 'R', tempoFactor: KID_TEMPO, range: null, loop: false, metronome: false, countInBars: countInBarsFor(score, view === 'staff' ? STAFF_LEAD_IN : LEAD_IN), accompaniment: music });
+  }, [score, view, music]);
 
   useEffect(() => {
     const offs = [
@@ -115,6 +116,21 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
             ] as const
           ).map(([v, label]) => (
             <button key={v} aria-pressed={view === v} onClick={() => updateSettings({ kidView: v })}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="seg kid-music-switch" role="radiogroup" aria-label="Background music">
+          <span className="kid-music-label">
+            <Icon name="music" size={20} /> Music
+          </span>
+          {(
+            [
+              [true, 'On'],
+              [false, 'Off'],
+            ] as const
+          ).map(([on, label]) => (
+            <button key={label} role="radio" aria-checked={music === on} aria-pressed={music === on} disabled={running} onClick={() => updateSettings({ kidMusic: on })}>
               {label}
             </button>
           ))}
