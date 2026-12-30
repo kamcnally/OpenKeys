@@ -174,3 +174,60 @@ test('the sound check says so when the microphone is blocked', async ({ page }) 
   await expect(dialog).toContainText('The microphone is blocked');
   await expect(dialog.getByRole('button', { name: 'Start' })).toBeEnabled();
 });
+
+/** A silent fake microphone (or a blocked one): getUserMedia without a device or a permission prompt. */
+const fakeMic = (page: Page, blocked = false) =>
+  page.addInitScript((isBlocked) => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (isBlocked) throw new DOMException('blocked', 'NotAllowedError');
+      const ctx = new AudioContext();
+      const out = ctx.createMediaStreamDestination();
+      const osc = ctx.createOscillator();
+      const quiet = ctx.createGain();
+      quiet.gain.value = 0;
+      osc.connect(quiet).connect(out);
+      osc.start();
+      return out.stream;
+    };
+  }, blocked);
+
+const micStatus = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: { runtime: { mic: { status: string } | null } } }).__openkeys.runtime.mic?.status ?? 'none');
+
+async function openInMicMode(page: Page, kid = false) {
+  await page.goto('/');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate((k) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'mic', onboarded: true, kidMode: k }), kid);
+}
+
+test('Start turns the microphone on: no separate tap needed', async ({ page }) => {
+  await fakeMic(page);
+  await openInMicMode(page);
+  await page.getByRole('button', { name: /Library/ }).first().click();
+  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
+  await page.getByRole('button', { name: 'Wait', exact: true }).click();
+  expect(await micStatus(page)).toBe('none');
+  await page.getByRole('button', { name: /Start/ }).click();
+  await expect(page.getByRole('button', { name: /Stop/ })).toBeVisible();
+  expect(await micStatus(page)).toBe('running');
+  await expect(page.getByRole('button', { name: 'Turn on the microphone' })).toHaveCount(0);
+});
+
+test('kid mode: Play turns the microphone on', async ({ page }) => {
+  await fakeMic(page);
+  await openInMicMode(page, true);
+  await page.getByRole('button', { name: /Mary Had a Little Lamb/ }).click();
+  await page.getByRole('button', { name: /Play/ }).click();
+  await expect(page.getByRole('button', { name: /Stop/ })).toBeVisible();
+  expect(await micStatus(page)).toBe('running');
+});
+
+test('Start with the microphone blocked starts nothing and says why', async ({ page }) => {
+  await fakeMic(page, true);
+  await openInMicMode(page);
+  await page.getByRole('button', { name: /Library/ }).first().click();
+  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
+  await page.getByRole('button', { name: /Start/ }).click();
+  await expect(page.getByText(/Microphone access is blocked/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Stop/ })).toHaveCount(0);
+});

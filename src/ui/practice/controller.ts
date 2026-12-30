@@ -95,6 +95,12 @@ class PracticeController {
     const s = getSettings();
     const source = s.inputSource;
     const micMode = source === 'mic';
+    // Start (or kid mode's Play) is the tap browsers need before the microphone can open, so it turns
+    // the microphone on, asking for permission the first time. Blocked or failed: the input banner says why.
+    if (micMode && opts.mode !== 'listen' && runtime.mic?.status !== 'running') {
+      const mic = await runtime.startMic();
+      if (mic?.status !== 'running') return;
+    }
     this.opts = opts;
     const config: SessionConfig = {
       mode: opts.mode,

@@ -235,3 +235,8 @@ frustrating feedback**. This file records those choices and why.
     leaves. On a child's own tablet the grown-up also wants it back after leaving to change something, so
     Settings / Practice has "Open in kid mode every time". The kid shell has no links out and the app makes
     no requests to other sites (an e2e test checks both); there are no ads, analytics or accounts anywhere.
+54. **Start turns the microphone on.** Browsers only open the microphone after a tap, and Start (or kid mode's
+    Play) is one, so in microphone mode it opens the microphone first, asking for permission the first time,
+    then starts the take. A child never has to find a separate "Turn on the microphone" button. If it is
+    blocked or fails, nothing starts and the input banner says why. The button stays for screens without
+    Start, such as free play.
