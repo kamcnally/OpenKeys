@@ -58,6 +58,10 @@ export interface Settings {
   kidView: 'falling' | 'staff';
   /** Kid mode: the app plays its backing music (left-hand chords) along with the song. */
   kidMusic: boolean;
+  /** Kid mode: Flow (the music keeps going, stopping at a missed note) or Wait (it waits at every note). */
+  kidPractice: 'flow' | 'wait';
+  /** Kid mode playing speed (tempo factor). */
+  kidTempo: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -98,6 +102,8 @@ export const DEFAULT_SETTINGS: Settings = {
   kidMode: false,
   kidView: 'falling',
   kidMusic: true,
+  kidPractice: 'flow',
+  kidTempo: 0.8,
 };
 
 /** Merges stored settings over defaults (new fields get defaults after upgrades). */

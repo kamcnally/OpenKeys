@@ -210,3 +210,8 @@ frustrating feedback**. This file records those choices and why.
     printed page: black notes on baby-pink paper (`KID_STAFF_BG`), half the height, in the top half of the
     screen (leaving room for a bass staff for the left hand later), and it shows twice as much music
     (7 s) so the notes move half as fast as the falling bars.
+49. **Kid mode lets a grown-up pick Wait and the speed.** Flow stays the default: the music keeps a pulse and
+    stops at a missed note, so a child hears the song move and is never left behind. Some children (and
+    some songs) do better when the music waits at every note, so Wait is one tap away, next to three
+    speeds (60, 80 and 100 %; 80 % by default, which Listen uses too). Both are remembered and locked
+    while a song plays, like the music switch, so a stray tap mid-song changes nothing.

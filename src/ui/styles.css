@@ -1743,6 +1743,7 @@ kbd {
 }
 .kid-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-md) 72px var(--space-md) var(--space-md);

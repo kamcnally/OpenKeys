@@ -7,7 +7,6 @@ const KEY: Record<number, string> = { 60: 'KeyA', 62: 'KeyS', 64: 'KeyD', 65: 'K
 
 test('kid mode: pick a song, start it from the piano, follow the lit keys, earn stars, leave by holding', async ({ page }) => {
   test.setTimeout(120_000);
-  test.setTimeout(90_000);
   await page.goto('/?kid');
   await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
   await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'virtual' }));
@@ -146,4 +145,45 @@ test('kid mode: the music switch turns the backing music off and on', async ({ p
   await page.reload();
   await page.getByRole('button', { name: /Mary Had a Little Lamb/ }).click();
   await expect(page.getByRole('radiogroup', { name: 'Background music' }).getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('kid mode: a grown-up picks Wait and a slower speed; both are remembered and the song still ends with stars', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/?kid');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'virtual' }));
+  await page.getByRole('button', { name: /Hot Cross Buns/ }).click();
+  const mode = page.getByRole('radiogroup', { name: 'When a note is missed' });
+  const speed = page.getByRole('radiogroup', { name: 'Speed' });
+  // Flow at 80 % by default.
+  await expect(mode.getByRole('radio', { name: 'Flow' })).toHaveAttribute('aria-checked', 'true');
+  await expect(speed.getByRole('radio', { name: '80 %' })).toHaveAttribute('aria-checked', 'true');
+  await mode.getByRole('radio', { name: 'Wait' }).click();
+  await speed.getByRole('radio', { name: '60 %' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: /Hot Cross Buns/ }).click();
+  await expect(mode.getByRole('radio', { name: 'Wait' })).toHaveAttribute('aria-checked', 'true');
+  await expect(speed.getByRole('radio', { name: '60 %' })).toHaveAttribute('aria-checked', 'true');
+
+  await page.getByRole('button', { name: /Play/ }).click();
+  await expect(mode.getByRole('radio', { name: 'Flow' })).toBeDisabled();
+  await expect(speed.getByRole('radio', { name: '100 %' })).toBeDisabled();
+  // Wait mode: nothing moves on until the right key is pressed, however long the child takes.
+  const done = page.getByRole('dialog', { name: 'Song finished' });
+  for (let i = 0; i < 40 && !(await done.isVisible()); i++) {
+    const next = await page.waitForFunction(() => {
+      if (document.querySelector('[role="dialog"]')) return -1;
+      const el = document.querySelector('.keyboard.kid .key.up-R');
+      return el ? Number((el as HTMLElement).dataset.midi) : false;
+    }, undefined, { timeout: 15_000 });
+    const midi = (await next.jsonValue()) as number;
+    if (midi < 0) break;
+    if (i === 3) await page.waitForTimeout(3000); // a long think mid-song costs nothing
+    await page.keyboard.down(KEY[midi]);
+    await page.waitForTimeout(60);
+    await page.keyboard.up(KEY[midi]);
+    await page.waitForTimeout(60);
+  }
+  await expect(done).toBeVisible({ timeout: 15_000 });
+  await expect(done.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
 });

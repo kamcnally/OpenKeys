@@ -10,13 +10,13 @@ import { practice } from '../practice/controller';
 import { FallingNotes } from '../practice/FallingNotes';
 import { PianoKeyboard } from '../components/PianoKeyboard';
 import { InputStatus } from '../components/InputStatus';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { kidColor, kidLabel, KID_STARS_KEY } from './colors';
 import { chime, cheer } from './sounds';
 import { KidStaff } from './KidStaff';
 
-/** Kid songs flow a little slower than written; Flow mode waits for missed notes anyway. */
-const KID_TEMPO = 0.8;
+/** Speeds a grown-up can pick; kid songs start a little slower than written. */
+const KID_TEMPOS = [0.6, 0.8, 1] as const;
 /** Seconds of falling notes on screen. */
 const LOOK_AHEAD = 3.5;
 /** The first note starts just above the top of the screen, so the child sees where it will land. */
@@ -28,7 +28,7 @@ const STAFF_LEAD_IN = STAFF_LOOK_AHEAD + 0.3;
 const RESTART_GUARD_MS = 2500;
 
 /**
- * One song in kid mode: the right hand in Flow mode, the app playing the left hand along.
+ * One song in kid mode: the right hand in Flow (or Wait) mode, the app playing the left hand along.
  * Only the right-hand notes fall; keys and notes share one colour per note name.
  */
 export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void }) {
@@ -36,6 +36,8 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   const short = useMedia('(max-height: 620px)');
   const view = useApp((s) => s.settings.kidView);
   const music = useApp((s) => s.settings.kidMusic);
+  const mode = useApp((s) => s.settings.kidPractice);
+  const tempo = useApp((s) => s.settings.kidTempo);
   const updateSettings = useApp((s) => s.updateSettings);
   // The melody with its left hand (built-in songs: this project's backing part); the app plays the left hand.
   const score = song.score;
@@ -54,16 +56,16 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   const start = useCallback(() => {
     setDone(null);
     void runtime.ensureAudio();
-    void practice.start({ mode: 'flow', hands: 'R', tempoFactor: KID_TEMPO, range: null, loop: false, leadInSec: view === 'staff' ? STAFF_LEAD_IN : LEAD_IN, accompaniment: music });
-  }, [view, music]);
+    void practice.start({ mode, hands: 'R', tempoFactor: tempo, range: null, loop: false, leadInSec: view === 'staff' ? STAFF_LEAD_IN : LEAD_IN, accompaniment: music });
+  }, [view, music, mode, tempo]);
 
   /** Listen: the app plays the song (with its backing music when that is on) at the same speed, without waiting. */
   const listen = useCallback(() => {
     setDone(null);
     void runtime.ensureAudio();
     // Listen has no lead-in of its own: count in for as many bars as the first notes need to fall.
-    void practice.start({ mode: 'listen', hands: music ? 'both' : 'R', tempoFactor: KID_TEMPO, range: null, loop: false, metronome: false, countInBars: countInBarsFor(score, view === 'staff' ? STAFF_LEAD_IN : LEAD_IN), accompaniment: music });
-  }, [score, view, music]);
+    void practice.start({ mode: 'listen', hands: music ? 'both' : 'R', tempoFactor: tempo, range: null, loop: false, metronome: false, countInBars: countInBarsFor(score, tempo, view === 'staff' ? STAFF_LEAD_IN : LEAD_IN), accompaniment: music });
+  }, [score, view, music, tempo]);
 
   useEffect(() => {
     const offs = [
@@ -120,21 +122,38 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
             </button>
           ))}
         </div>
-        <div className="seg kid-music-switch" role="radiogroup" aria-label="Background music">
-          <span className="kid-music-label">
-            <Icon name="music" size={20} /> Music
-          </span>
-          {(
-            [
-              [true, 'On'],
-              [false, 'Off'],
-            ] as const
-          ).map(([on, label]) => (
-            <button key={label} role="radio" aria-checked={music === on} aria-pressed={music === on} disabled={running} onClick={() => updateSettings({ kidMusic: on })}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <KidChoice
+          label="Mode"
+          name="When a note is missed"
+          value={mode}
+          disabled={running}
+          options={[
+            ['flow', 'Flow'],
+            ['wait', 'Wait'],
+          ]}
+          onChange={(v) => updateSettings({ kidPractice: v })}
+        />
+        <KidChoice
+          label="Speed"
+          icon="timer"
+          name="Speed"
+          value={tempo}
+          disabled={running}
+          options={KID_TEMPOS.map((t) => [t, `${Math.round(t * 100)} %`] as const)}
+          onChange={(v) => updateSettings({ kidTempo: v })}
+        />
+        <KidChoice
+          label="Music"
+          icon="music"
+          name="Background music"
+          value={music}
+          disabled={running}
+          options={[
+            [true, 'On'],
+            [false, 'Off'],
+          ]}
+          onChange={(v) => updateSettings({ kidMusic: v })}
+        />
         {running && (
           <button className="btn kid-stop" onClick={() => practice.stop(false)}>
             <Icon name="square" size={20} /> Stop
@@ -204,9 +223,25 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   );
 }
 
+/** A small labelled choice in the song bar; it can't change while a song plays. */
+function KidChoice<T extends string | number | boolean>({ label, icon, name, value, disabled, options, onChange }: { label: string; icon?: IconName; name: string; value: T; disabled: boolean; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  return (
+    <div className="seg kid-music-switch" role="radiogroup" aria-label={name}>
+      <span className="kid-music-label">
+        {icon && <Icon name={icon} size={20} />} {label}
+      </span>
+      {options.map(([v, text]) => (
+        <button key={text} role="radio" aria-checked={value === v} aria-pressed={value === v} disabled={disabled} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Count-in bars so the first notes of Listen fall from the top of the screen (at least one bar). */
-export function countInBarsFor(score: Score, leadIn = LEAD_IN): number {
-  const tm = new TempoMap(score.tempoMap, KID_TEMPO);
+export function countInBarsFor(score: Score, tempo: number, leadIn = LEAD_IN): number {
+  const tm = new TempoMap(score.tempoMap, tempo);
   const first = score.measures[0];
   const barSec = first ? tm.durationSec(first.startBeat, first.lengthBeats) : 2;
   return Math.max(1, Math.ceil(leadIn / barSec));
