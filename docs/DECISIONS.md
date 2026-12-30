@@ -219,3 +219,8 @@ frustrating feedback**. This file records those choices and why.
     (lowest and highest key) is checked against every arrangement in the Library and every kid song (the
     melody only: the app plays the left hand). A song that doesn't fit says which keys it needs, so a
     grown-up can choose another arrangement, change the range, or fold it on import; it still plays.
+51. **The screen stays on while a piece is open**, in practice and in kid mode, not only during a take: a
+    learner reads the music (or a child looks at the song) before pressing Play, and Wait mode can sit on
+    one note for a long time. It uses the Screen Wake Lock API and takes the lock again whenever the page
+    is shown, because the browser drops it every time the page is hidden. Where the browser refuses, the
+    screen keeps its own timeout.

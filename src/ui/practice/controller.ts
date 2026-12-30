@@ -10,6 +10,7 @@ import { practiceLive } from './live';
 import { getSettings, useApp } from '../store';
 import { Emitter } from '../../core/emitter';
 import { midiToName } from '../../core/music';
+import { keepScreenOn } from '../wakeLock';
 
 export interface TakeOptions {
   mode: PracticeMode;
@@ -64,6 +65,7 @@ class PracticeController {
   setScore(score: Score | null) {
     this.stop(false);
     this.score = score;
+    keepScreenOn(!!score);
     this.idleBeat = score?.measures[0]?.startBeat ?? 0;
     practiceLive.getBeat = () => this.idleBeat;
     if (score) practiceLive.secPerBeat = new TempoMap(score.tempoMap).secPerBeatAt(0);
