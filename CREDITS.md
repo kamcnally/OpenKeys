@@ -26,6 +26,8 @@
 | [Workbox](https://developer.chrome.com/docs/workbox) via vite-plugin-pwa | MIT | Offline support |
 | [Basic Pitch](https://github.com/spotify/basic-pitch-ts) (Spotify) | Apache-2.0 | Offline polyphonic transcription (model included) |
 | [TensorFlow.js](https://www.tensorflow.org/js) | Apache-2.0 | Runs Basic Pitch locally |
+| [Android Browser Helper](https://github.com/GoogleChrome/android-browser-helper) | Apache-2.0 | The Android app (`android/`): opens OpenKeys in Chrome as a Trusted Web Activity |
+| [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) | Apache-2.0 | Generated the Android project from the web manifest (run with npx, not installed) |
 | [Vite](https://vitejs.dev/), [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/), [TypeScript](https://www.typescriptlang.org/) | MIT / Apache-2.0 | Build and tests |
 
 ## Design

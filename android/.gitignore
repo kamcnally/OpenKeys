@@ -1,0 +1,12 @@
+# Signing keys and passwords never go in git (see android/README.md).
+*.keystore
+*.jks
+keystore.properties
+# Build output
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
