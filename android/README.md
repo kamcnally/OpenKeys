@@ -59,10 +59,10 @@ It prints a line such as `SHA256: 14:6D:E9:…:B5`. The fingerprint is public: i
 
 ## 3. Put the fingerprint in `assetlinks.json` and deploy it
 
-Replace `REPLACE_WITH_YOUR_SIGNING_KEY_SHA256_FINGERPRINT` in `public/.well-known/assetlinks.json` with the
-fingerprint (colons included), or let Bubblewrap write the file. The other fingerprint in that file,
-`53:13:F3:…:BD:EF`, is this computer's Android **debug** key, for test installs of `./gradlew assembleDebug`;
-remove it once the release build is installed. Switching from the debug build to the release build needs one
+Add the fingerprint (colons included) to `sha256_cert_fingerprints` in `public/.well-known/assetlinks.json`,
+or let Bubblewrap write the file. Every entry must be a real fingerprint: one malformed entry makes the whole
+file invalid. The one there now, `53:13:F3:…:BD:EF`, is this computer's Android **debug** key, for test installs
+of `./gradlew assembleDebug`; remove it once the release build is installed. Switching from the debug build to the release build needs one
 `adb uninstall uk.mcnl.openkeys` first, because Android only updates an app signed with the same key (progress
 lives in Chrome's data for the site, so it stays).
 
