@@ -60,8 +60,7 @@ export function KidApp() {
     const s = getSettings();
     if (s.inputSource === "mic")
       runtime.setSource(webMidiSupported() ? "midi" : "virtual");
-    if (getSettings().inputSource === "midi" && !runtime.midi)
-      void runtime.startMidi();
+    void runtime.resumeMidi();
   }, []);
 
   return (
