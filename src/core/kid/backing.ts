@@ -14,7 +14,7 @@ export const KID_BACKING: Record<string, string> = {
   baaBaa: 'C | F C | F C | G7 C | C F | C G | C F | C G | C | F C | F C | G7 C',
   rowboat: 'C | C | C | C | C | C | G7 | C',
   londonBridge: 'C | C | G7 | C | C | C | G7 | C',
-  jingle: 'C | C | C | C | F | C | D7 | G7 | C | C | C | C | F | C | G7 | C',
+  jingle: 'C | C | C | C | F | C | G | G7 | C | C | C | C | F | C | G7 | C',
   oldMacDonald: 'C | F C | C G | C | C | F C | C G | C | C | C | C | C | C | F C | C G7 | C',
   frere: 'C | C | C | C | C | C | C | C',
   itsyBitsy: '- | C | C | G7 | C | C | C | G7 | C | C | C | G7 | C | C | C | G7 | C',
