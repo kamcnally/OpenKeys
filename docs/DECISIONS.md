@@ -213,8 +213,9 @@ frustrating feedback**. This file records those choices and why.
 49. **Kid mode lets a grown-up pick Wait and the speed.** Flow stays the default: the music keeps a pulse and
     stops at a missed note, so a child hears the song move and is never left behind. Some children (and
     some songs) do better when the music waits at every note, so Wait is one tap away, next to three
-    speeds (60, 80 and 100 %; 80 % by default, which Listen uses too). Both are remembered and locked
-    while a song plays, like the music switch, so a stray tap mid-song changes nothing.
+    speeds (60, 80 and 100 %; 80 % by default, which Listen uses too). They sit with the music switch
+    on a row of their own under the title, are remembered, and are hidden while a song plays (as #40 does
+    for the practice toolbar), so a stray tap mid-song changes nothing and the notes get the room.
 50. **Songs that need more keys than the keyboard are flagged, not hidden.** The keyboard range in Settings
     (lowest and highest key) is checked against every arrangement in the Library and every kid song (the
     melody only: the app plays the left hand). A song that doesn't fit says which keys it needs, so a

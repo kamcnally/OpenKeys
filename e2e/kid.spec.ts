@@ -126,8 +126,8 @@ test('kid mode: the music switch turns the backing music off and on', async ({ p
     };
   });
   await page.getByRole('button', { name: /Play/ }).click();
-  // The switch can't change mid-song.
-  await expect(music.getByRole('radio', { name: 'On' })).toBeDisabled();
+  // The switch can't change mid-song: it is out of the way.
+  await expect(music).toHaveCount(0);
   for (let i = 0; i < 8; i++) {
     const midi = await page.waitForFunction(() => {
       const el = document.querySelector('.keyboard.kid .key.up-R');
@@ -166,8 +166,9 @@ test('kid mode: a grown-up picks Wait and a slower speed; both are remembered an
   await expect(speed.getByRole('radio', { name: '60 %' })).toHaveAttribute('aria-checked', 'true');
 
   await page.getByRole('button', { name: /Play/ }).click();
-  await expect(mode.getByRole('radio', { name: 'Flow' })).toBeDisabled();
-  await expect(speed.getByRole('radio', { name: '100 %' })).toBeDisabled();
+  // Neither can change mid-song: they are out of the way.
+  await expect(mode).toHaveCount(0);
+  await expect(speed).toHaveCount(0);
   // Wait mode: nothing moves on until the right key is pressed, however long the child takes.
   const done = page.getByRole('dialog', { name: 'Song finished' });
   for (let i = 0; i < 40 && !(await done.isVisible()); i++) {

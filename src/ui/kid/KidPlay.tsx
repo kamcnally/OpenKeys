@@ -122,38 +122,39 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
             </button>
           ))}
         </div>
-        <KidChoice
-          label="Mode"
-          name="When a note is missed"
-          value={mode}
-          disabled={running}
-          options={[
-            ['flow', 'Flow'],
-            ['wait', 'Wait'],
-          ]}
-          onChange={(v) => updateSettings({ kidPractice: v })}
-        />
-        <KidChoice
-          label="Speed"
-          icon="timer"
-          name="Speed"
-          value={tempo}
-          disabled={running}
-          options={KID_TEMPOS.map((t) => [t, `${Math.round(t * 100)} %`] as const)}
-          onChange={(v) => updateSettings({ kidTempo: v })}
-        />
-        <KidChoice
-          label="Music"
-          icon="music"
-          name="Background music"
-          value={music}
-          disabled={running}
-          options={[
-            [true, 'On'],
-            [false, 'Off'],
-          ]}
-          onChange={(v) => updateSettings({ kidMusic: v })}
-        />
+        {!running && (
+          <div className="kid-options">
+            <KidChoice
+              label="Mode"
+              name="When a note is missed"
+              value={mode}
+              options={[
+                ['flow', 'Flow'],
+                ['wait', 'Wait'],
+              ]}
+              onChange={(v) => updateSettings({ kidPractice: v })}
+            />
+            <KidChoice
+              label="Speed"
+              icon="timer"
+              name="Speed"
+              value={tempo}
+              options={KID_TEMPOS.map((t) => [t, `${Math.round(t * 100)} %`] as const)}
+              onChange={(v) => updateSettings({ kidTempo: v })}
+            />
+            <KidChoice
+              label="Music"
+              icon="music"
+              name="Background music"
+              value={music}
+              options={[
+                [true, 'On'],
+                [false, 'Off'],
+              ]}
+              onChange={(v) => updateSettings({ kidMusic: v })}
+            />
+          </div>
+        )}
         {running && (
           <button className="btn kid-stop" onClick={() => practice.stop(false)}>
             <Icon name="square" size={20} /> Stop
@@ -223,15 +224,15 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   );
 }
 
-/** A small labelled choice in the song bar; it can't change while a song plays. */
-function KidChoice<T extends string | number | boolean>({ label, icon, name, value, disabled, options, onChange }: { label: string; icon?: IconName; name: string; value: T; disabled: boolean; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+/** A small labelled choice in the song bar (hidden while a song plays, when it can't change). */
+function KidChoice<T extends string | number | boolean>({ label, icon, name, value, options, onChange }: { label: string; icon?: IconName; name: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
     <div className="seg kid-music-switch" role="radiogroup" aria-label={name}>
       <span className="kid-music-label">
         {icon && <Icon name={icon} size={20} />} {label}
       </span>
       {options.map(([v, text]) => (
-        <button key={text} role="radio" aria-checked={value === v} aria-pressed={value === v} disabled={disabled} onClick={() => onChange(v)}>
+        <button key={text} role="radio" aria-checked={value === v} aria-pressed={value === v} onClick={() => onChange(v)}>
           {text}
         </button>
       ))}

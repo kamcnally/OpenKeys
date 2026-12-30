@@ -1776,8 +1776,16 @@ kbd {
   font-size: 18px;
 }
 .kid-view-switch + .kid-stop,
-.kid-music-switch + .kid-stop {
+.kid-options + .kid-stop {
   margin-left: 0;
+}
+/* Mode, speed and music: a row of their own under the title, for the grown-up. */
+.kid-options {
+  order: 1;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
 }
 .kid-music-switch {
   flex-wrap: nowrap;
@@ -1793,10 +1801,6 @@ kbd {
 .kid-music-switch button {
   min-height: 48px;
   font-size: 18px;
-}
-.kid-music-switch button:disabled {
-  cursor: default;
-  opacity: 0.5;
 }
 @media (max-width: 720px) {
   .kid-view-switch button,
