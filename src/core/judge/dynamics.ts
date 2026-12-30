@@ -17,6 +17,9 @@ export function scoreHasDynamics(score: Pick<Score, 'notes' | 'hairpins'>): bool
   return Math.max(...vels) - Math.min(...vels) > 0.12;
 }
 
+/** Played velocities spread less than this (two MIDI steps) come from a fixed-velocity keyboard. */
+const FLAT_VELOCITY = 2 / 127;
+
 export interface DynamicsReport {
   perNote: Map<string, DynamicsVerdict>;
   hairpins: { hairpin: Hairpin; ok: boolean; measure: number }[];
@@ -41,6 +44,10 @@ export function judgeDynamics(
     .map((r) => ({ r, n: byId.get(r.noteId)! }))
     .filter((x) => x.n && x.n.velocity !== undefined);
   if (pairs.length < 4) return { perNote, hairpins: [], score: null };
+  // Every note at one velocity: a keyboard without touch response (or set to fixed velocity).
+  // Its loudness can't be shaped, so like the computer keys it isn't judged.
+  const played = pairs.map((x) => x.r.velocity!);
+  if (Math.max(...played) - Math.min(...played) < FLAT_VELOCITY) return { perNote, hairpins: [], score: null };
   const expMed = median(pairs.map((x) => x.n.velocity!));
   const playMed = median(pairs.map((x) => x.r.velocity!));
   // Scale the learner's spread to the written spread so a timid but shaped performance passes.

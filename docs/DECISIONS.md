@@ -59,7 +59,8 @@ frustrating feedback**. This file records those choices and why.
 16. **Dynamics are relative.** Each note's played level relative to the learner's own median is compared with the
     written level relative to the piece's median, with the learner's spread rescaled to the written spread. A piece
     with a single marking throughout (e.g. only *mf*) isn't judged for dynamics, and neither is the computer
-    keyboard (no touch sensitivity). Hairpins must actually rise or fall.
+    keyboard (no touch sensitivity) nor a take whose notes all arrive within two steps of one MIDI velocity (an
+    older keyboard without touch response, or one set to fixed velocity). Hairpins must actually rise or fall.
 17. **Stars**: 3 = notes ≥ 95 % and timing ≥ 75 %; 2 = notes ≥ 85 %; 1 = notes ≥ 60 %. A lesson is done at 2 stars.
 18. **Follow-me** uses a small HMM-like search over score positions (stay / advance / skip 1–2 / jump back),
     checking a restart *first* (three matching notes in the last measures are stronger evidence than one skipped
