@@ -224,3 +224,7 @@ frustrating feedback**. This file records those choices and why.
     one note for a long time. It uses the Screen Wake Lock API and takes the lock again whenever the page
     is shown, because the browser drops it every time the page is hidden. Where the browser refuses, the
     screen keeps its own timeout.
+52. **On touch screens every control is at least 48 px**, a finger's width, in both directions: the small
+    control height and the icon buttons take the full control size when the pointer is coarse, so a mouse
+    keeps the compact layout. The on-screen piano is the exception, because its keys must line up with the
+    real keyboard. An e2e test checks 1280×800 and 800×1280 for small controls and sideways scrolling.

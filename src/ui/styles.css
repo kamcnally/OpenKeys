@@ -1925,3 +1925,43 @@ kbd {
 .range-note {
   margin: var(--space-sm) 0 0;
 }
+
+/* Touch screens: every control is at least 48 px in both directions, a finger's width. */
+@media (pointer: coarse) {
+  :root {
+    --control-h-sm: var(--control-h);
+    --icon-button: var(--control-h);
+  }
+  .nav-links button {
+    min-width: var(--control-h);
+    justify-content: center;
+  }
+  input[type='range'] {
+    min-height: var(--control-h);
+  }
+  .btn.small,
+  .toolbar .btn.start,
+  .toolbar .group button,
+  .switch {
+    min-height: var(--control-h);
+  }
+  .btn.small,
+  .toolbar .group button {
+    min-width: var(--control-h);
+  }
+  .toolbar .tempo .metronome,
+  .source-switch button,
+  .toolbar .icon-btn,
+  .listen-options .icon-btn {
+    width: var(--control-h);
+    height: var(--control-h);
+  }
+  .heatmap .cell,
+  .toast button {
+    min-width: var(--control-h);
+    min-height: var(--control-h);
+  }
+  .heatmap .cell {
+    height: var(--control-h);
+  }
+}
