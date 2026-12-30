@@ -15,7 +15,8 @@ import { useApp } from "../store";
 import { runtime } from "../runtime";
 import { practice } from "../practice/controller";
 import { Icon } from "../components/Icon";
-import { KidPlay } from "./KidPlay";
+import { KidPlay, PartChoice } from "./KidPlay";
+import { childNotes, kidPartScore, nextPart, partFor, partLabel, starsKey } from "../../core/kid/chords";
 import { kidColor, kidLabel, KID_STARS_KEY } from "./colors";
 import { KID_NOTE_COLORS } from "../design/palette";
 
@@ -24,14 +25,14 @@ interface KidGroup {
   songs: KidSong[];
 }
 
-/** Built-in songs: the easy melody with this project's backing part as the left hand. */
+/** Built-in songs: the easy melody with this project's backing part as the left hand, and its chord chart. */
 const GROUPS: KidGroup[] = KID_SONG_GROUPS.map((g) => ({
   title: g.title,
   songs: g.ids.flatMap((id) => {
     const song = BUILT_IN_SONGS.find((s) => s.id === id);
     if (!song) return [];
     const score = withBacking(builtInScore(song, "easy"), KID_BACKING[song.id]);
-    return [{ id: song.id, title: song.title, score }];
+    return [{ id: song.id, title: song.title, score, chart: KID_BACKING[song.id] }];
   }),
 }));
 
@@ -82,6 +83,8 @@ function KidSongs({ onPick }: { onPick: (s: KidSong) => void }) {
     ? [...GROUPS, { title: KID_MY_SONGS, songs: mySongs }]
     : GROUPS;
   const range = useApp((s) => s.settings.range);
+  const chosen = useApp((s) => s.settings.kidPart);
+  const update = useApp((s) => s.updateSettings);
   const [best, setBest] = useState<Record<string, number>>({});
   useEffect(() => {
     void kvGet<Record<string, number>>(KID_STARS_KEY)
@@ -90,7 +93,10 @@ function KidSongs({ onPick }: { onPick: (s: KidSong) => void }) {
   }, []);
   return (
     <div className="kid-songs">
-      <h1 className="kid-title">Pick a song</h1>
+      <div className="kid-songs-head">
+        <h1 className="kid-title">Pick a song</h1>
+        <PartChoice value={chosen} onChange={(p) => update({ kidPart: p })} />
+      </div>
       {groups.map((group) => (
         <section
           key={group.title}
@@ -101,9 +107,12 @@ function KidSongs({ onPick }: { onPick: (s: KidSong) => void }) {
           <div className="kid-grid">
             {group.songs.map((song) => {
               const notes = openingNotes(song.score);
-              const stars = best[song.id] ?? 0;
-              // The child plays the melody; the app plays the left hand.
-              const needs = outsideKeyboard(song.score.notes.filter((n) => n.hand !== "L"), range);
+              // Stars, keys needed and the next step are for the part chosen (the tune if the song hasn't it).
+              const part = partFor(song, chosen);
+              const stars = best[starsKey(song.id, part)] ?? 0;
+              const needs = outsideKeyboard(childNotes(kidPartScore(song, part), part), range);
+              const next = nextPart(song, part);
+              const ready = stars >= 2 && next && (best[starsKey(song.id, next)] ?? 0) < 2;
               return (
                 <button
                   key={song.id}
@@ -126,6 +135,8 @@ function KidSongs({ onPick }: { onPick: (s: KidSong) => void }) {
                     ))}
                   </span>
                   <span className="kid-song-title">{song.title}</span>
+                  {part !== chosen && <span className="kid-song-note">Tune only</span>}
+                  {ready && <span className="kid-song-note">Next: {partLabel(next)}</span>}
                   {needs && (
                     <span className="kid-song-range">
                       Needs keys {midiToName(needs.low)} to {midiToName(needs.high)}, more than this keyboard has

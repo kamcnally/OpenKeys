@@ -240,3 +240,15 @@ frustrating feedback**. This file records those choices and why.
     then starts the take. A child never has to find a separate "Turn on the microphone" button. If it is
     blocked or fails, nothing starts and the input banner says why. The button stays for screens without
     Start, such as free play.
+55. **Kid mode teaches chords in steps, from the songs' own chord charts.** After the tune, the child plays
+    the chords in the left hand while the app plays the tune: first one note per chord (C, F, G), then all
+    three, then tune and chords together, first with one note and then with three. The chords come from the
+    chart each song already has for its backing music (#46–48), so there is nothing new to keep in step.
+    Every chord note sits in the octave from C3 (C = C E G, F = C F A, G = D G B; a 7th is left out), so the
+    hand stays in one place, and each chord is held for its whole length, so it is written as one note on
+    the bass staff the staff view now draws for the left hand. "Meet the chords" holds each of a song's
+    chords for two slow bars in Wait mode before the song. Stars are kept per step (the tune keeps its old
+    key), the end screen offers the next step at 2 stars or more, and the song list shows the stars and the
+    next step for the part chosen. Songs a grown-up imports have no chart: they offer chords and both with
+    their own left hand, as written. The microphone can miss notes of a chord, so the chord steps say the
+    MIDI keyboard is the one to use with them.

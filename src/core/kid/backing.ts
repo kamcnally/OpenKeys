@@ -44,33 +44,46 @@ export function chordPitchClasses(symbol: string): number[] {
 const BASS_LOW = 36;
 const CHORD_LOW = 48;
 
-/** The backing notes for a score from its chord chart (hand "L", soft velocities). */
-export function backingNotes(score: Score, chart: string): ScoreNote[] {
+/** One chord of a chart, placed in the score: where it starts and ends, in beats. */
+export interface ChordSegment {
+  symbol: string;
+  startBeat: number;
+  endBeat: number;
+  measure: number;
+}
+
+/** The chords of a chart laid over a score's bars ("-" bars are left out). */
+export function chordSegments(score: Score, chart: string): ChordSegment[] {
   const bars = chart.split('|').map((b) => b.trim().split(/\s+/).filter(Boolean));
   if (bars.length !== score.measures.length) throw new Error(`Chart has ${bars.length} bars, the score has ${score.measures.length}`);
+  return score.measures.flatMap((m, mi) => {
+    const seg = m.lengthBeats / bars[mi].length;
+    return bars[mi].flatMap((symbol, ci) =>
+      symbol === '-' ? [] : [{ symbol, startBeat: m.startBeat + ci * seg, endBeat: m.startBeat + (ci + 1) * seg, measure: mi }],
+    );
+  });
+}
+
+/** The backing notes for a score from its chord chart (hand "L", soft velocities). */
+export function backingNotes(score: Score, chart: string): ScoreNote[] {
   const out: ScoreNote[] = [];
-  score.measures.forEach((m, mi) => {
-    const chords = bars[mi];
-    const ts = timeSignatureAt(score.timeSignatures, m.startBeat);
+  for (const { symbol, startBeat: start, endBeat, measure: mi } of chordSegments(score, chart)) {
+    const ts = timeSignatureAt(score.timeSignatures, score.measures[mi].startBeat);
     const compound = ts.denominator === 8 && ts.numerator % 3 === 0;
     const pulse = compound ? 1.5 : 4 / ts.denominator;
-    const seg = m.lengthBeats / chords.length;
-    chords.forEach((sym, ci) => {
-      if (sym === '-') return;
-      const pcs = chordPitchClasses(sym);
-      const start = m.startBeat + ci * seg;
-      const pulses = Math.max(1, Math.round(seg / pulse));
-      for (let p = 0; p < pulses; p++) {
-        const beat = start + p * pulse;
-        const dur = Math.min(pulse, start + seg - beat) * 0.9;
-        const add = (midi: number, velocity: number) =>
-          out.push({ id: `bk${out.length}`, midi, startBeat: beat, durationBeats: dur, measure: mi, hand: 'L', velocity });
-        if (p === 0) add(BASS_LOW + pcs[0], 0.5);
-        else if (p === 2 && pulses >= 4) add(BASS_LOW + pcs[2], 0.45);
-        else for (const pc of pcs.slice(0, 3)) add(CHORD_LOW + pc, 0.32);
-      }
-    });
-  });
+    const seg = endBeat - start;
+    const pcs = chordPitchClasses(symbol);
+    const pulses = Math.max(1, Math.round(seg / pulse));
+    for (let p = 0; p < pulses; p++) {
+      const beat = start + p * pulse;
+      const dur = Math.min(pulse, start + seg - beat) * 0.9;
+      const add = (midi: number, velocity: number) =>
+        out.push({ id: `bk${out.length}`, midi, startBeat: beat, durationBeats: dur, measure: mi, hand: 'L', velocity });
+      if (p === 0) add(BASS_LOW + pcs[0], 0.5);
+      else if (p === 2 && pulses >= 4) add(BASS_LOW + pcs[2], 0.45);
+      else for (const pc of pcs.slice(0, 3)) add(CHORD_LOW + pc, 0.32);
+    }
+  }
   return out;
 }
 

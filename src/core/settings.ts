@@ -1,6 +1,7 @@
 import type { InputSource } from './types';
 import type { KeyboardRange } from './score/validate';
 import { DEFAULT_DETECTOR_PARAMS, type DetectorParams } from './input/mic/params';
+import type { KidPart } from './kid/chords';
 
 export type TimingPreset = 'relaxed' | 'standard' | 'strict';
 export type MicPreset = 'laptop' | 'phone' | 'usb' | 'line';
@@ -64,6 +65,8 @@ export interface Settings {
   kidTempo: number;
   /** Open in kid mode on every launch, even after a grown-up left it. */
   kidOnLaunch: boolean;
+  /** Kid mode: what the child plays (the tune, the chords or both); see core/kid/chords. */
+  kidPart: KidPart;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -107,6 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
   kidPractice: 'flow',
   kidTempo: 0.8,
   kidOnLaunch: false,
+  kidPart: 'tune',
 };
 
 /** Merges stored settings over defaults (new fields get defaults after upgrades). */

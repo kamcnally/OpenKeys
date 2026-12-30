@@ -17,7 +17,9 @@ This fork (from [PaulJoshi/OpenKeys](https://github.com/PaulJoshi/OpenKeys), MIT
 installed Android tablet app for a young child playing a MIDI keyboard through a USB adapter:
 
 - **Kid mode** (from [amitmahulkar/OpenKeys](https://github.com/amitmahulkar/OpenKeys)): big coloured keys,
-  picture song picker, backing music, Flow or Wait, three speeds; it can open on every launch.
+  picture song picker, backing music, Flow or Wait, three speeds; it can open on every launch. Added here:
+  **chords** in the left hand (one note per chord, then three), then tune and chords together, with a
+  "Meet the chords" warm-up and stars for each step.
 - **MIDI that survives real life**: unplugging mid-song, reconnecting on launch, fixed-velocity keyboards.
 - **Tablet use**: 48 px touch targets, the screen stays on, songs flagged when they need more keys than the
   keyboard has, the whole piano precached for offline use.

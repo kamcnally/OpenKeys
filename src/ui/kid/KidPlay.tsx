@@ -3,10 +3,13 @@ import { TempoMap } from '../../core/score/tempo';
 import type { Score } from '../../core/types';
 import { kvGet, kvSet } from '../../core/progress/db';
 import { cheerFor, KID_KEY_RANGE, kidStars, type KidSong } from '../../core/kid/kid';
+import { chordName, childNotes, kidPartScore, kidParts, nextPart, partChords, partFor, partHands, partLabel, starsKey, warmUpSong, KID_PARTS, type KidPart } from '../../core/kid/chords';
+import type { ChordSegment } from '../../core/kid/backing';
 import { useDark, useMedia } from '../hooks';
 import { useApp } from '../store';
 import { runtime } from '../runtime';
 import { practice } from '../practice/controller';
+import { practiceLive } from '../practice/live';
 import { FallingNotes } from '../practice/FallingNotes';
 import { PianoKeyboard } from '../components/PianoKeyboard';
 import { InputStatus } from '../components/InputStatus';
@@ -28,8 +31,9 @@ const STAFF_LEAD_IN = STAFF_LOOK_AHEAD + 0.3;
 const RESTART_GUARD_MS = 2500;
 
 /**
- * One song in kid mode: the right hand in Flow (or Wait) mode, the app playing the left hand along.
- * Only the right-hand notes fall; keys and notes share one colour per note name.
+ * One song in kid mode: the child plays a part (the tune, the chords, or both) in Flow (or Wait)
+ * mode, the app playing the rest along. Only the child's notes fall; keys and notes share one
+ * colour per note name. The chord parts can start with "Meet the chords", a slow warm-up.
  */
 export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void }) {
   const dark = useDark();
@@ -39,14 +43,24 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   const mode = useApp((s) => s.settings.kidPractice);
   const tempo = useApp((s) => s.settings.kidTempo);
   const updateSettings = useApp((s) => s.updateSettings);
-  // The melody with its left hand (built-in songs: this project's backing part); the app plays the left hand.
-  const score = song.score;
-  const melody = useMemo(() => ({ ...score, notes: score.notes.filter((n) => n.hand !== 'L') }), [score]);
+  const mic = useApp((s) => s.settings.inputSource === 'mic');
+  const part = partFor(song, useApp((s) => s.settings.kidPart));
+  const [warming, setWarming] = useState(false);
+  const warmUp = useMemo(() => warmUpSong(song), [song]);
+  // What plays now: the song for the chosen part, or the chords warm-up (always Wait, chords only).
+  const playing = warming && warmUp ? warmUp : song;
+  const playPart: KidPart = warming ? (part === 'roots' || part === 'bothRoots' ? 'roots' : 'chords') : part;
+  const score = useMemo(() => kidPartScore(playing, playPart), [playing, playPart]);
+  const chords = useMemo(() => partChords(playing, playPart), [playing, playPart]);
+  const hands = partHands(playPart);
+  // Only the child's notes are drawn.
+  const shown = useMemo(() => ({ ...score, notes: childNotes(score, playPart) }), [score, playPart]);
   const { low, high } = KID_KEY_RANGE;
-  const total = useMemo(() => melody.notes.filter((n) => !n.tiedFromPrevious).length, [melody]);
+  const total = useMemo(() => shown.notes.filter((n) => !n.tiedFromPrevious).length, [shown]);
   const [running, setRunning] = useState(false);
-  const [done, setDone] = useState<{ stars: number; text: string } | null>(null);
+  const [done, setDone] = useState<{ stars: number; text: string; warmUp: boolean } | null>(null);
   const endedAt = useRef(-Infinity);
+  const next = nextPart(song, part);
 
   useEffect(() => {
     practice.setScore(score);
@@ -56,16 +70,16 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   const start = useCallback(() => {
     setDone(null);
     void runtime.ensureAudio();
-    void practice.start({ mode, hands: 'R', tempoFactor: tempo, range: null, loop: false, leadInSec: view === 'staff' ? STAFF_LEAD_IN : LEAD_IN, accompaniment: music });
-  }, [view, music, mode, tempo]);
+    void practice.start({ mode: warming ? 'wait' : mode, hands, tempoFactor: tempo, range: null, loop: false, leadInSec: view === 'staff' ? STAFF_LEAD_IN : LEAD_IN, accompaniment: music && !warming });
+  }, [view, music, mode, tempo, hands, warming]);
 
   /** Listen: the app plays the song (with its backing music when that is on) at the same speed, without waiting. */
   const listen = useCallback(() => {
     setDone(null);
     void runtime.ensureAudio();
     // Listen has no lead-in of its own: count in for as many bars as the first notes need to fall.
-    void practice.start({ mode: 'listen', hands: music ? 'both' : 'R', tempoFactor: tempo, range: null, loop: false, metronome: false, countInBars: countInBarsFor(score, tempo, view === 'staff' ? STAFF_LEAD_IN : LEAD_IN), accompaniment: music });
-  }, [score, view, music, tempo]);
+    void practice.start({ mode: 'listen', hands: music ? 'both' : hands, tempoFactor: tempo, range: null, loop: false, metronome: false, countInBars: countInBarsFor(score, tempo, view === 'staff' ? STAFF_LEAD_IN : LEAD_IN), accompaniment: music });
+  }, [score, view, music, tempo, hands]);
 
   useEffect(() => {
     const offs = [
@@ -78,14 +92,16 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
         if (!res) return;
         const stars = kidStars(res.accuracy, res.notes.length >= total);
         cheer(stars);
-        setDone({ stars, text: cheerFor(stars) });
+        setDone({ stars, text: warming ? 'Now play the song' : cheerFor(stars), warmUp: warming });
+        if (warming) return;
+        const key = starsKey(song.id, part);
         void kvGet<Record<string, number>>(KID_STARS_KEY)
-          .then((b) => kvSet(KID_STARS_KEY, { ...(b ?? {}), [song.id]: Math.max(b?.[song.id] ?? 0, stars) }))
+          .then((b) => kvSet(KID_STARS_KEY, { ...(b ?? {}), [key]: Math.max(b?.[key] ?? 0, stars) }))
           .catch(() => undefined);
       }),
     ];
     return () => offs.forEach((o) => o());
-  }, [song.id, total]);
+  }, [song.id, part, total, warming]);
 
   // Any piano key starts the song (or plays it again), so the child never needs the mouse.
   useEffect(
@@ -102,6 +118,17 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
     practice.stop(false);
     onBack();
   };
+  /** Into or out of the chords warm-up; the song's own overlay comes back afterwards. */
+  const warm = (on: boolean) => {
+    practice.stop(false);
+    setDone(null);
+    setWarming(on);
+  };
+  const choosePart = (p: KidPart) => {
+    setDone(null);
+    setWarming(false);
+    updateSettings({ kidPart: p });
+  };
 
   return (
     <div className="kid-play">
@@ -109,7 +136,7 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
         <button className="icon-btn soft kid-back" onClick={back} aria-label="Back to the songs" title="Back to the songs">
           <Icon name="arrow-left" size={24} />
         </button>
-        <span className="kid-play-title">{song.title}</span>
+        <span className="kid-play-title">{warming ? `${song.title}: meet the chords` : song.title}</span>
         <div className="seg kid-view-switch" role="group" aria-label="How the notes move">
           {(
             [
@@ -124,6 +151,7 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
         </div>
         {!running && (
           <div className="kid-options">
+            {kidParts(song).length > 1 && <PartChoice song={song} value={part} onChange={choosePart} />}
             <KidChoice
               label="Mode"
               name="When a note is missed"
@@ -163,21 +191,38 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
       </div>
       <div className="kid-stage">
         {view === 'staff' ? (
-          <KidStaff score={melody} lookAheadSec={STAFF_LOOK_AHEAD} />
+          <KidStaff score={shown} lookAheadSec={STAFF_LOOK_AHEAD} />
         ) : (
-          <FallingNotes score={melody} low={low} high={high} hands="R" lookAheadSec={LOOK_AHEAD} dark={dark} showNames noteColor={kidColor} noteLabel={kidLabel} />
+          <FallingNotes score={shown} low={low} high={high} hands={hands} lookAheadSec={LOOK_AHEAD} dark={dark} showNames noteColor={kidColor} noteLabel={kidLabel} />
         )}
+        {chords.length > 0 && <ChordName chords={chords} />}
         {!running && !done && (
           <div className="kid-overlay">
             <div className="row kid-actions">
               <button className="btn primary kid-big" onClick={start}>
                 <Icon name="play" size={28} /> Play
               </button>
-              <button className="btn kid-big" onClick={listen}>
-                <Icon name="volume-2" size={28} /> Listen
-              </button>
+              {!warming && (
+                <button className="btn kid-big" onClick={listen}>
+                  <Icon name="volume-2" size={28} /> Listen
+                </button>
+              )}
+              {warmUp && part !== 'tune' && (
+                <button className="btn kid-big" onClick={() => warm(!warming)}>
+                  {warming ? (
+                    <>
+                      <Icon name="list-music" size={28} /> Back to the song
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="music" size={28} /> Meet the chords
+                    </>
+                  )}
+                </button>
+              )}
             </div>
-            <p className="kid-hint">Or press any key on the piano to play</p>
+            <p className="kid-hint">{warming ? 'Hold each chord down until the next one comes' : 'Or press any key on the piano to play'}</p>
+            {mic && part !== 'tune' && <p className="kid-hint">The microphone can miss notes of a chord. The MIDI keyboard hears them all.</p>}
           </div>
         )}
         {done && !running && (
@@ -191,9 +236,24 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
             </div>
             <div className="kid-cheer">{done.text}</div>
             <div className="row kid-actions">
-              <button className="btn primary kid-big" onClick={start}>
-                <Icon name="rotate-ccw" size={24} /> Play again
-              </button>
+              {done.warmUp ? (
+                <button className="btn primary kid-big" onClick={() => warm(false)}>
+                  <Icon name="play" size={24} /> Play the song
+                </button>
+              ) : next && done.stars >= 2 ? (
+                <>
+                  <button className="btn primary kid-big" onClick={() => choosePart(next)}>
+                    <Icon name="arrow-right" size={24} /> Next: {partLabel(next)}
+                  </button>
+                  <button className="btn kid-big" onClick={start}>
+                    <Icon name="rotate-ccw" size={24} /> Play again
+                  </button>
+                </>
+              ) : (
+                <button className="btn primary kid-big" onClick={start}>
+                  <Icon name="rotate-ccw" size={24} /> Play again
+                </button>
+              )}
               <button className="btn kid-big" onClick={listen}>
                 <Icon name="volume-2" size={24} /> Listen
               </button>
@@ -224,8 +284,40 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
   );
 }
 
+/** What the child plays: the parts this song has, in the order they are learnt. */
+export function PartChoice({ song, value, onChange }: { song?: KidSong; value: KidPart; onChange: (p: KidPart) => void }) {
+  const parts = song ? kidParts(song) : KID_PARTS.map((p) => p.part);
+  return <KidChoice label="Play" icon="piano" name="What to play" value={value} options={parts.map((p) => [p, partLabel(p)] as const)} onChange={onChange} />;
+}
+
+/** The chord to play now, big, and the one after it, from the clock (no re-render per frame). */
+function ChordName({ chords }: { chords: readonly ChordSegment[] }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const beat = practiceLive.getBeat();
+      // The chord sounding now, or before the first one, the first one.
+      let i = chords.findIndex((c) => beat < c.endBeat);
+      if (i < 0) i = chords.length - 1;
+      setAt(i);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [chords]);
+  const now = chords[at];
+  const then = chords.slice(at + 1).find((c) => chordName(c.symbol) !== chordName(now.symbol));
+  return (
+    <div className="kid-chord" aria-live="polite">
+      <span className="kid-chord-now">{chordName(now.symbol)}</span>
+      {then && <span className="kid-chord-next">then {chordName(then.symbol)}</span>}
+    </div>
+  );
+}
+
 /** A small labelled choice in the song bar (hidden while a song plays, when it can't change). */
-function KidChoice<T extends string | number | boolean>({ label, icon, name, value, options, onChange }: { label: string; icon?: IconName; name: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+export function KidChoice<T extends string | number | boolean>({ label, icon, name, value, options, onChange }: { label: string; icon?: IconName; name: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
     <div className="seg kid-music-switch" role="radiogroup" aria-label={name}>
       <span className="kid-music-label">

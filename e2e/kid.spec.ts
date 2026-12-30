@@ -248,3 +248,63 @@ test('kid mode keeps the microphone when a grown-up chose it, and its set-up ope
   await page.getByRole('button', { name: 'Set up', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Calibration' })).toBeVisible();
 });
+
+test('kid mode: the chords warm-up, then the song in chords, then the next step', async ({ page }) => {
+  test.setTimeout(120_000);
+  type V = { __openkeys: OK & { runtime: { virtual: { press: (m: number, t: number) => void; release: (m: number, t: number) => void } } } };
+  await page.goto('/?kid');
+  await page.waitForFunction(() => (globalThis as unknown as V).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate(() => (globalThis as unknown as V).__openkeys.useApp.getState().updateSettings({ inputSource: 'virtual', kidPractice: 'wait' }));
+  // Press every lit key together (a chord in one go); -1 once the song has finished.
+  const playLit = async () => {
+    const lit = await page.waitForFunction(() => {
+      if (document.querySelector('[role="dialog"]')) return -1;
+      const keys = [...document.querySelectorAll<HTMLElement>('.keyboard.kid .key.up-L, .keyboard.kid .key.up-R')].map((el) => Number(el.dataset.midi));
+      return keys.length ? keys : false;
+    }, undefined, { timeout: 20_000 });
+    const keys = (await lit.jsonValue()) as number[] | -1;
+    if (keys === -1) return false;
+    await page.evaluate((ks) => {
+      const v = (globalThis as unknown as V).__openkeys.runtime.virtual;
+      for (const k of ks) v.press(k, performance.now());
+    }, keys);
+    await page.waitForTimeout(120);
+    await page.evaluate((ks) => {
+      const v = (globalThis as unknown as V).__openkeys.runtime.virtual;
+      for (const k of ks) v.release(k, performance.now());
+    }, keys);
+    await page.waitForTimeout(80);
+    return true;
+  };
+  const what = page.getByRole('radiogroup', { name: 'What to play' });
+  // Chords chosen on the song list; the tile's stars are the chord stars.
+  await what.getByRole('radio', { name: 'Chords', exact: true }).click();
+  await page.getByRole('button', { name: /Hot Cross Buns/ }).click();
+  await expect(what.getByRole('radio', { name: 'Chords', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.kid-chord-now')).toHaveText('C');
+  // Meet the chords: C, C, G, G, C, each held until the next one comes.
+  await page.getByRole('button', { name: /Meet the chords/ }).click();
+  await page.getByRole('button', { name: /Play/ }).click();
+  const done = page.getByRole('dialog', { name: 'Song finished' });
+  for (let i = 0; i < 10 && (await playLit()); i++);
+  await expect(done).toContainText('Now play the song');
+  await done.getByRole('button', { name: /Play the song/ }).click();
+  // The song in chords (Hot Cross Buns: C | C | C G | C), three keys at a time; the app plays the tune.
+  await page.getByRole('button', { name: /^Play$/ }).click();
+  let chords = 0;
+  for (; chords < 12 && (await playLit()); chords++);
+  expect(chords).toBe(5);
+  await expect(done.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  // Stars earned: the next step is offered.
+  await done.getByRole('button', { name: /Next: Tune \+ 1 note/ }).click();
+  await expect(what.getByRole('radio', { name: 'Tune + 1 note' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Back to the songs' }).click();
+  const tile = page.getByRole('button', { name: /Hot Cross Buns/ });
+  await expect(tile.getByRole('img', { name: '0 of 3 stars' })).toBeVisible();
+  await what.getByRole('radio', { name: 'Chords', exact: true }).click();
+  await expect(tile.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await expect(tile).toContainText('Next: Tune + 1 note');
+  // The tune's stars are kept apart.
+  await what.getByRole('radio', { name: 'Tune', exact: true }).click();
+  await expect(tile.getByRole('img', { name: '0 of 3 stars' })).toBeVisible();
+});

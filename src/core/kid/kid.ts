@@ -1,12 +1,15 @@
 import { isBlackKey, pitchClass } from '../music';
 import type { Score } from '../types';
 
-/** A song in kid mode: the child plays the right hand, the app plays the left hand along. */
+/** A song in kid mode: the child plays a part (the tune, the chords or both), the app plays the rest. */
 export interface KidSong {
   /** Key for the child's stars: the built-in song id, or the imported score's id. */
   id: string;
   title: string;
+  /** The tune (right hand) with a left hand to play along: the backing music for built-in songs. */
   score: Score;
+  /** Chord chart, one entry per bar (built-in songs): the source of the chord parts. */
+  chart?: string;
 }
 
 /** Title of the kid-mode row that lists songs a grown-up added in the Library. */

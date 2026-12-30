@@ -8,7 +8,7 @@ import { KID_STAFF_BG, OK } from '../design/palette';
 import { kidColor, kidLabel } from './colors';
 
 interface Props {
-  /** Melody only. */
+  /** The notes the child plays: right hand on a treble staff, left hand on a bass staff. */
   score: Score;
   lookAheadSec: number;
 }
@@ -20,8 +20,9 @@ export function kidMarkColor(mark: TimingVerdict, dark: boolean): string {
 
 /**
  * Kid staff view: real written notes (heads, stems, flags, dots, sharps), black on baby-pink paper,
- * slide from right to left along a treble staff to the play line, and stop there when Flow
- * waits. The letter name sits under the staff as a reading aid. Canvas, decoupled from React.
+ * slide from right to left to the play line, and stop there when Flow waits. The right hand reads
+ * a treble staff, the left hand a bass staff below it. The letter name sits under the staff as a
+ * reading aid (a chord's letters stacked, highest on top). Canvas, decoupled from React.
  */
 export function KidStaff({ score, lookAheadSec }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -32,7 +33,18 @@ export function KidStaff({ score, lookAheadSec }: Props) {
     // Black notes on baby-pink paper, in light and dark themes alike.
     const ink = OK.ink;
     const col = { bg: KID_STAFF_BG, text: OK.ink, line: OK.ink };
-    const notes = [...score.notes].filter((n) => !n.tiedFromPrevious).sort((a, b) => a.startBeat - b.startBeat);
+    const all = [...score.notes].filter((n) => !n.tiedFromPrevious).sort((a, b) => a.startBeat - b.startBeat);
+    const staves = (['treble', 'bass'] as const)
+      .map((clef) => {
+        const notes = all.filter((n) => (n.hand === 'L') === (clef === 'bass'));
+        // Bass staff: G2 on the bottom line, 12 half spaces below the treble staff's E4.
+        const stepOf = (midi: number) => staffStep(midi) + (clef === 'bass' ? 12 : 0);
+        // The notes of a chord share one stem direction, from their middle; and stack their letters.
+        const groups = new Map<number, number[]>();
+        for (const n of notes) groups.set(n.startBeat, [...(groups.get(n.startBeat) ?? []), stepOf(n.midi)].sort((x, y) => x - y));
+        return { clef, notes, stepOf, groups };
+      })
+      .filter((st) => st.notes.length || (st.clef === 'treble' && !all.length));
     const smooth = makeSmoother();
     let raf = 0;
     let w = 0;
@@ -58,101 +70,112 @@ export function KidStaff({ score, lookAheadSec }: Props) {
       const playX = Math.round(w * 0.18);
       const visBeats = Math.max(1, lookAheadSec / spb);
       const pxPerBeat = (w - playX) / visBeats;
-      // Staff: 5 lines; space between lines `s`; room for stems above B5 and the letters below.
-      // The treble staff takes the top half, leaving the bottom half for a bass staff later.
+      // Each staff: 5 lines; space between lines `s`; room for stems above it and the letters below.
+      // The first staff takes the top half of the canvas, the bass staff (if any) the bottom half.
       const s = Math.max(10, Math.min(22, h / 23));
-      // Centre the band from the letters (step -9.5) to above B5 (step 12.5) in the top half.
-      const bottom = h / 4 + 0.75 * s;
-      const yOf = (step: number) => bottom - (step * s) / 2;
       const clefRight = s * 3.2;
-      const letterY = yOf(-8.5);
+      const yOfs = staves.map((_, i) => {
+        // Centre the band from the letters (step -9.5) to above the staff (step 12.5) in its half.
+        const bottom = h / 4 + 0.75 * s + (i * h) / 2;
+        return (step: number) => bottom - (step * s) / 2;
+      });
 
       ctx.fillStyle = col.bg;
       ctx.fillRect(0, 0, w, h);
-      // Staff lines.
-      ctx.strokeStyle = col.text;
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 5; i++) {
-        const y = Math.round(yOf(i * 2)) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-      // Bar lines.
-      ctx.strokeStyle = col.line;
-      ctx.lineWidth = 1.5;
-      for (const m of score.measures) {
-        // Just before the bar's first note, as in printed music (not through the note head).
-        const x = playX + (m.startBeat - beat) * pxPerBeat - s * 1.4;
-        if (x < clefRight || x > w + 2) continue;
-        ctx.beginPath();
-        ctx.moveTo(x, yOf(8));
-        ctx.lineTo(x, yOf(0));
-        ctx.stroke();
-      }
-      // Play line.
+      // Play line, through every staff.
       ctx.fillStyle = ink;
       ctx.globalAlpha = 0.85;
-      ctx.fillRect(playX - 2, yOf(12), 4, yOf(-7) - yOf(12));
+      ctx.fillRect(playX - 2, yOfs[0](12), 4, yOfs[yOfs.length - 1](-7) - yOfs[0](12));
       ctx.globalAlpha = 1;
 
-      for (const n of notes) {
-        const mark = practiceLive.marks.get(n.id);
-        // A note still to play never slides past the line: it waits on it.
-        const x = mark ? playX + (n.startBeat - beat) * pxPerBeat : Math.max(playX, playX + (n.startBeat - beat) * pxPerBeat);
-        if (x + s * 3 < clefRight || x - s * 3 > w) continue;
-        const step = staffStep(n.midi);
-        const y = yOf(step);
-        // Black until played; then green for right, red for wrong.
-        const fill = mark ? kidMarkColor(mark, false) : ink;
-        const past = x < playX - s && !!mark;
-        const shape = noteShape(n.durationBeats);
-        const rx = s * (shape.stem ? 0.7 : 0.8);
-        const ry = s * 0.52;
-        ctx.globalAlpha = past ? 0.35 : 1;
-        // Ledger lines.
+      staves.forEach((st, si) => {
+        const yOf = yOfs[si];
+        const letterY = yOf(st.clef === 'bass' ? -4 : -8.5);
+        // Staff lines.
         ctx.strokeStyle = col.text;
         ctx.lineWidth = 1.5;
-        for (const ls of ledgerSteps(step)) {
-          const ly = Math.round(yOf(ls)) + 0.5;
+        for (let i = 0; i < 5; i++) {
+          const y = Math.round(yOf(i * 2)) + 0.5;
           ctx.beginPath();
-          ctx.moveTo(x - rx * 1.7, ly);
-          ctx.lineTo(x + rx * 1.7, ly);
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
           ctx.stroke();
         }
-        // Time to play: a flat disc in the key's colour behind the note at the play line.
-        if (!mark && Math.abs(x - playX) < pxPerBeat * 0.6) {
-          ctx.fillStyle = kidColor(n.midi);
-          ctx.globalAlpha = 0.45;
+        // Bar lines.
+        ctx.strokeStyle = col.line;
+        ctx.lineWidth = 1.5;
+        for (const m of score.measures) {
+          // Just before the bar's first note, as in printed music (not through the note head).
+          const x = playX + (m.startBeat - beat) * pxPerBeat - s * 1.4;
+          if (x < clefRight || x > w + 2) continue;
           ctx.beginPath();
-          ctx.arc(x, y, s * 1.45, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(x, yOf(8));
+          ctx.lineTo(x, yOf(0));
+          ctx.stroke();
+        }
+
+        for (const n of st.notes) {
+          const mark = practiceLive.marks.get(n.id);
+          // A note still to play never slides past the line: it waits on it.
+          const x = mark ? playX + (n.startBeat - beat) * pxPerBeat : Math.max(playX, playX + (n.startBeat - beat) * pxPerBeat);
+          if (x + s * 3 < clefRight || x - s * 3 > w) continue;
+          const step = st.stepOf(n.midi);
+          const y = yOf(step);
+          const chord = st.groups.get(n.startBeat)!;
+          // Black until played; then green for right, red for wrong.
+          const fill = mark ? kidMarkColor(mark, false) : ink;
+          const past = x < playX - s && !!mark;
+          const shape = noteShape(n.durationBeats);
+          const rx = s * (shape.stem ? 0.7 : 0.8);
+          const ry = s * 0.52;
+          ctx.globalAlpha = past ? 0.35 : 1;
+          // Ledger lines.
+          ctx.strokeStyle = col.text;
+          ctx.lineWidth = 1.5;
+          for (const ls of ledgerSteps(step)) {
+            const ly = Math.round(yOf(ls)) + 0.5;
+            ctx.beginPath();
+            ctx.moveTo(x - rx * 1.7, ly);
+            ctx.lineTo(x + rx * 1.7, ly);
+            ctx.stroke();
+          }
+          // Time to play: a flat disc in the key's colour behind the note at the play line.
+          if (!mark && Math.abs(x - playX) < pxPerBeat * 0.6) {
+            ctx.fillStyle = kidColor(n.midi);
+            ctx.globalAlpha = 0.45;
+            ctx.beginPath();
+            ctx.arc(x, y, s * (chord.length > 1 ? 1.05 : 1.45), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = past ? 0.35 : 1;
+          }
+          // Left-hand stems always point up, clear of the letters stacked under the bass staff.
+          const up = st.clef === 'bass' || stemUp((chord[0] + chord[chord.length - 1]) / 2);
+          drawNote(ctx, x, y, step, s, rx, ry, shape, fill, ink, col.bg, up);
+          if (isBlackKey(n.midi)) drawSharp(ctx, x - rx - s * 0.75, y, s, ink);
+          // Letter name under the staff, a small aid while the child learns to read the notes.
+          const row = chord.length - 1 - chord.indexOf(step);
+          ctx.fillStyle = col.text;
+          ctx.font = `500 ${Math.round(s * 0.8)}px Inter, system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(kidLabel(n.midi), x, letterY + row * s * 0.95);
           ctx.globalAlpha = 1;
         }
-        drawNote(ctx, x, y, step, s, rx, ry, shape, fill, ink, col.bg);
-        if (isBlackKey(n.midi)) drawSharp(ctx, x - rx - s * 0.75, y, s, ink);
-        // Letter name under the staff, a small aid while the child learns to read the notes.
-        ctx.fillStyle = col.text;
-        ctx.font = `500 ${Math.round(s * 0.8)}px Inter, system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(kidLabel(n.midi), x, letterY);
-        ctx.globalAlpha = 1;
-      }
-      // Clef last, over a plain margin, so notes that have gone by slide under it.
-      ctx.fillStyle = col.bg;
-      ctx.fillRect(0, yOf(12), clefRight, yOf(-7) - yOf(12));
-      ctx.strokeStyle = col.text;
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 5; i++) {
-        const y = Math.round(yOf(i * 2)) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(clefRight, y);
-        ctx.stroke();
-      }
-      drawTrebleClef(ctx, s * 1.6, yOf(2), s, ink);
+        // Clef last, over a plain margin, so notes that have gone by slide under it.
+        ctx.fillStyle = col.bg;
+        ctx.fillRect(0, yOf(12), clefRight, yOf(-7) - yOf(12));
+        ctx.strokeStyle = col.text;
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 5; i++) {
+          const y = Math.round(yOf(i * 2)) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(clefRight, y);
+          ctx.stroke();
+        }
+        if (st.clef === 'bass') drawBassClef(ctx, s * 1.1, yOf(6), s, ink);
+        else drawTrebleClef(ctx, s * 1.6, yOf(2), s, ink);
+      });
       ctx.textAlign = 'start';
       ctx.textBaseline = 'alphabetic';
     };
@@ -173,7 +196,7 @@ export function KidStaff({ score, lookAheadSec }: Props) {
 type Ctx = CanvasRenderingContext2D;
 
 /** One written note: head (filled or hollow), stem, flags and dot, the head in the note's colour. */
-function drawNote(ctx: Ctx, x: number, y: number, step: number, s: number, rx: number, ry: number, shape: NoteShape, fill: string, ink: string, bg: string) {
+function drawNote(ctx: Ctx, x: number, y: number, step: number, s: number, rx: number, ry: number, shape: NoteShape, fill: string, ink: string, bg: string, up: boolean) {
   const tilt = shape.stem ? -0.35 : 0;
   ctx.fillStyle = fill;
   ctx.beginPath();
@@ -192,7 +215,6 @@ function drawNote(ctx: Ctx, x: number, y: number, step: number, s: number, rx: n
   }
   const lw = Math.max(2, s * 0.1);
   if (shape.stem) {
-    const up = stemUp(step);
     const sx = up ? x + rx * 0.93 - lw / 2 : x - rx * 0.93 + lw / 2;
     const tip = up ? y - s * 3.5 : y + s * 3.5;
     ctx.strokeStyle = ink;
@@ -276,4 +298,29 @@ function drawTrebleClef(ctx: Ctx, cx: number, gy: number, s: number, ink: string
   ctx.beginPath();
   ctx.arc(end[0] + s * 0.1, end[1], s * 0.28, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/**
+ * Bass (F) clef: a filled ball on the F line curling up and round to the right and down, and two
+ * dots either side of the F line.
+ */
+function drawBassClef(ctx: Ctx, cx: number, fy: number, s: number, ink: string) {
+  ctx.fillStyle = ink;
+  ctx.beginPath();
+  ctx.arc(cx, fy, s * 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = Math.max(2, s * 0.18);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.2, fy - s * 0.15);
+  ctx.bezierCurveTo(cx - s * 0.1, fy - s * 1.2, cx + s * 1.5, fy - s * 1.1, cx + s * 1.4, fy + s * 0.2);
+  ctx.bezierCurveTo(cx + s * 1.3, fy + s * 1.3, cx + s * 0.4, fy + s * 2.1, cx - s * 0.3, fy + s * 2.5);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  for (const dy of [-0.5, 0.5]) {
+    ctx.beginPath();
+    ctx.arc(cx + s * 1.9, fy + dy * s, s * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
