@@ -44,7 +44,13 @@ export function InputStatus() {
     if (midi !== 'running')
       return (
         <div className="notice info small row" style={{ marginBottom: 6 }}>
-          <span className="grow">{midi === 'denied' ? 'MIDI access is blocked: allow it in the site settings.' : 'MIDI mode: connect your keyboard by USB.'}</span>
+          <span className="grow">
+            {midi === 'denied'
+              ? 'MIDI access is blocked. Allow it in your browser’s site settings (in Chrome: Settings / Site settings / MIDI devices), then try again.'
+              : midi === 'error'
+                ? `The MIDI keyboard could not start: ${(runtime.midi?.statusMessage ?? 'unknown error').replace(/\.$/, '')}.`
+                : 'MIDI mode: connect your keyboard by USB.'}
+          </span>
           <button className="btn small primary" onClick={() => void runtime.startMidi()}>
             Connect MIDI keyboard
           </button>
