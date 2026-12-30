@@ -236,3 +236,15 @@ test('kid mode: can open on every launch, and has no external links or requests 
   await expect(page.getByRole('heading', { name: 'Pick a song' })).toBeVisible();
   expect(elsewhere).toEqual([]);
 });
+
+test('kid mode keeps the microphone when a grown-up chose it, and its set-up opens there', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ onboarded: true, inputSource: 'mic' }));
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ kidMode: true }));
+  await page.getByRole('button', { name: /Mary Had a Little Lamb/ }).click();
+  await expect(page.getByRole('button', { name: 'Turn on the microphone' })).toBeVisible();
+  expect(await page.evaluate(() => (globalThis as unknown as { __openkeys: { useApp: { getState: () => { settings: { inputSource: string } } } } }).__openkeys.useApp.getState().settings.inputSource)).toBe('mic');
+  await page.getByRole('button', { name: 'Set up', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Calibration' })).toBeVisible();
+});

@@ -9,10 +9,9 @@ import {
   openingNotes,
   type KidSong,
 } from "../../core/kid/kid";
-import { webMidiSupported } from "../../core/input/midi/midi";
 import { outsideKeyboard } from "../../core/score/validate";
 import { midiToName } from "../../core/music";
-import { getSettings, useApp } from "../store";
+import { useApp } from "../store";
 import { runtime } from "../runtime";
 import { practice } from "../practice/controller";
 import { Icon } from "../components/Icon";
@@ -52,16 +51,13 @@ function useMySongs(): KidSong[] {
 /**
  * Kid mode: a separate, simple shell for a young child. A picture song picker, then the song in
  * Flow mode with big coloured keys and falling notes. Everything grown-up (sheet music, course,
- * microphone, settings) is out of reach; a grown-up leaves by holding the corner button.
+ * settings) is out of reach; a grown-up leaves by holding the corner button.
  */
 export function KidApp() {
   const [song, setSong] = useState<KidSong | null>(null);
 
-  // The child plays the real piano: never the microphone. Pick MIDI up if it was chosen before.
+  // Kid mode keeps whatever input a grown-up chose; MIDI reconnects by itself if it was allowed.
   useEffect(() => {
-    const s = getSettings();
-    if (s.inputSource === "mic")
-      runtime.setSource(webMidiSupported() ? "midi" : "virtual");
     void runtime.resumeMidi();
   }, []);
 

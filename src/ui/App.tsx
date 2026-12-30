@@ -193,6 +193,9 @@ export function App() {
       <>
         <KidApp />
         <Toasts />
+        {/* The microphone's set-up and sound check open from kid mode too (its banner and toasts). */}
+        {quickCheckOpen && <QuickCheck onClose={() => setApp({ quickCheckOpen: false })} />}
+        {calibrationOpen && <CalibrationWizard onClose={() => setApp({ calibrationOpen: false })} />}
       </>
     );
   }
