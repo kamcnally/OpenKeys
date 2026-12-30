@@ -22,11 +22,11 @@ export const OK = {
 /**
  * Kid mode only: one colour per note name (C D E F G A B), shared by the on-screen keys and the
  * falling notes so a child can match them. Light enough to carry ink text. An agreed exception
- * to "colour only signals" (docs/DECISIONS.md #39); green/red still mean right/wrong.
+ * to "colour only signals" (docs/DECISIONS.md #46); green/red still mean right/wrong.
  */
 export const KID_NOTE_COLORS = ['#ff8a7a', '#ffb05c', '#ffd84d', '#7fdc8f', '#6cc4ff', '#a99bff', '#ff9cc6'] as const;
 
-/** Kid music-staff paper: baby pink, chosen by the family (DECISIONS #41); black notes on it in both themes. */
+/** Kid music-staff paper: baby pink, chosen by the family (DECISIONS.md #48); black notes on it in both themes. */
 export const KID_STAFF_BG = '#f4c2c2';
 
 /** Surfaces and marks for the piano-roll style canvases, in light and inverted (dark) themes. */

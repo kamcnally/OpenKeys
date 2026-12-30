@@ -1597,7 +1597,7 @@ kbd {
   }
 }
 
-/* ---------- kid mode (docs/DECISIONS.md #39) ----------
+/* ---------- kid mode (docs/DECISIONS.md #46) ----------
  * A separate, simple shell for a young child: big square tiles and keys, the system's pills for
  * buttons, Bebas Neue for the few hero words. Note colours come from palette.ts (KID_NOTE_COLORS)
  * through --note-color; green/red keep meaning right/wrong. */

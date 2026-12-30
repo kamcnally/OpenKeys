@@ -174,7 +174,7 @@ frustrating feedback**. This file records those choices and why.
     counts, and the other hand plays as the music passes its notes, so it pauses too. Timing is not graded
     (a note the music waited for is "late" but still counts as right). The gate follows Pianly's practice
     gate (github.com/KeerCode/Pianly, `src/practice/practiceGate.js`, MIT); the idea was reused, not the code.
-39. **Kid mode is its own small shell, with one colour per note name.** For a young child (the fork's first
+46. **Kid mode is its own small shell, with one colour per note name.** For a young child (the fork's first
     user is 5) the app swaps its whole shell for two screens: a song picker with big square tiles, and a song
     screen with falling notes over a big keyboard. Only built-in songs with a left hand are offered; the
     child plays the right hand in Flow mode at 80 % tempo while the app plays the left hand. Each note name
@@ -189,23 +189,24 @@ frustrating feedback**. This file records those choices and why.
     speed without waiting, so the child can hear the rhythm first. Kid songs come in three groups (Very easy, A bit harder,
     Classical), every melody inside those three octaves. Each song starts with enough lead-in (Flow) or
     count-in bars (Listen) that the first note falls from the top of the screen.
-40. **Kid songs have backing music written as chord charts.** Each kid song has a one-line chord chart
+47. **Kid songs have backing music written as chord charts.** Each kid song has a one-line chord chart
     (`src/core/kid/backing.ts`, one entry per bar) that becomes a soft "oom-pah" part under the melody: the
     bass note on the first pulse, the chord in close position below middle C on the others, the fifth in the
     bass on the third pulse of a long chord (4/4: bass, chord, fifth, chord; 3/4: bass, chord, chord; 6/8:
     bass, chord). It replaces the song's one-note left hand in kid mode, so Flow plays it as the music
     passes (and stops with the child) and Listen plays it with the melody. Writing charts, not downloading
     arrangements, keeps every part original (CC0) and simple enough for a 5-year-old's songs.
-41. **Kid mode has two note views with a switch.** "Falling notes" (bars fall onto the keys) and "Music
+48. **Kid mode has two note views with a switch.** "Falling notes" (bars fall onto the keys) and "Music
     staff" (real written notes slide from right to left along a treble staff to a play line: a drawn
     clef, note heads at their true places with stems, flags, dots, sharps and ledger lines, each head in
     its note colour, the letter name in small type under the staff), chosen with two chips at the top of the song screen and
     remembered in settings (`kidView`). Both stop and wait with Flow, glide between clock updates (a short
-    extrapolation, `makeSmoother` in `src/core/kid/staff.ts`), show the letter of every note and glow
-    round a note when it is time to play it. The staff starts the child on real notation (AM asked for
+    extrapolation, `makeSmoother` in `src/core/kid/staff.ts`), and show the letter of every note. When
+    it is time to play, the falling bars rest on their lit keys, and the staff puts a flat disc in the key's
+    colour behind the note (no glow: see #39). The staff starts the child on real notation (AM asked for
     real notes rather than lettered circles) without asking them to read it yet: the colour and letter
     match the key. A note the music waited for shows green, not
     grey, because for a child it was still right. At AM's request the staff is drawn like a
     printed page: black notes on baby-pink paper (`KID_STAFF_BG`), half the height, in the top half of the
     screen (leaving room for a bass staff for the left hand later), and it shows twice as much music
-    (7 s) so the notes move half as fast as the falling bars. The glow keeps the key's colour.
+    (7 s) so the notes move half as fast as the falling bars.

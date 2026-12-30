@@ -121,9 +121,9 @@ export function KidStaff({ score, lookAheadSec }: Props) {
           ctx.lineTo(x + rx * 1.7, ly);
           ctx.stroke();
         }
-        // Time to play: a glow round the note at the play line.
+        // Time to play: a flat disc in the key's colour behind the note at the play line.
         if (!mark && Math.abs(x - playX) < pxPerBeat * 0.6) {
-          ctx.fillStyle = kidColor(n.midi); // the glow matches the key's colour
+          ctx.fillStyle = kidColor(n.midi);
           ctx.globalAlpha = 0.45;
           ctx.beginPath();
           ctx.arc(x, y, s * 1.45, 0, Math.PI * 2);

@@ -6,6 +6,7 @@ type OK = { useApp: { getState: () => { settingsLoaded: boolean; updateSettings:
 const KEY: Record<number, string> = { 60: 'KeyA', 62: 'KeyS', 64: 'KeyD', 65: 'KeyF', 67: 'KeyG', 69: 'KeyH', 71: 'KeyJ' };
 
 test('kid mode: pick a song, start it from the piano, follow the lit keys, earn stars, leave by holding', async ({ page }) => {
+  test.setTimeout(120_000);
   test.setTimeout(90_000);
   await page.goto('/?kid');
   await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
@@ -27,7 +28,8 @@ test('kid mode: pick a song, start it from the piano, follow the lit keys, earn 
   await expect(page.getByRole('img', { name: 'Falling notes' })).toHaveCount(0);
   // Listen plays the song without waiting: melody keys go down by themselves.
   await page.getByRole('button', { name: /Listen/ }).click();
-  await expect(page.locator('.keyboard.kid .key.play-R').first()).toBeVisible({ timeout: 10_000 });
+  // The staff view counts in for at least 7.3 s before the first melody note.
+  await expect(page.locator('.keyboard.kid .key.play-R').first()).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: /Stop/ }).click();
   await expect(page.getByRole('button', { name: /Listen/ })).toBeVisible();
   await page.waitForTimeout(2600); // a song that just ended waits a moment before a key restarts it
