@@ -1,3 +1,4 @@
+import * as Tone from 'tone';
 import { runtime } from '../runtime';
 
 /** A soft, short bell over the piano for each right note (quiet so the keyboard stays in front). */
@@ -13,7 +14,9 @@ export function chime(): void {
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(0.06, t + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-  osc.connect(gain).connect(ctx.destination);
+  // Through the app's master gain, so the volume setting applies to the bell too.
+  osc.connect(gain);
+  Tone.connect(gain, eng.master);
   osc.start(t);
   osc.stop(t + 0.4);
 }
