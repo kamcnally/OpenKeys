@@ -155,6 +155,14 @@ class PracticeController {
         if (e.kind === 'noteOff' && e.source !== 'mic') liveKeys.release(e.midi);
         session.handleNote(e);
       }),
+      // Keyboard unplugged: timed modes can't go on without it, so the take stops unsaved and Start
+      // carries on from that bar. Wait mode simply waits, and Listen needs no keyboard.
+      runtime.midiLost.on(() => {
+        if (opts.mode === 'wait' || opts.mode === 'listen') return;
+        const beat = session.viewBeat(engine.now());
+        this.stop(false);
+        this.setIdleBeat(beat);
+      }),
       session.feedback.on((fb) => this.onFeedback(fb, score)),
       session.stateChange.on((st) => this.stateChange.emit(st)),
       session.finished.on((res) => void this.finish(res)),

@@ -26,7 +26,54 @@ const MOCK = () => {
     access.inputs.delete(input.id);
     access.onstatechange?.({ port: input });
   };
+  (window as unknown as { __midiReplug: () => void }).__midiReplug = () => {
+    input.state = 'connected';
+    access.inputs.set(input.id, input);
+    access.onstatechange?.({ port: input });
+  };
+  // MIDI was allowed on an earlier visit.
+  const query = navigator.permissions.query.bind(navigator.permissions);
+  navigator.permissions.query = ((d: PermissionDescriptor) =>
+    d.name === ('midi' as PermissionName) ? Promise.resolve({ state: 'granted' } as PermissionStatus) : query(d)) as typeof navigator.permissions.query;
 };
+
+type OpenKeys = {
+  runtime: { bus: { held: Map<number, unknown> }; midi: { current: { name: string } | null } | null };
+  useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void } };
+};
+
+test('MIDI keyboard: unplugging mid-take stops it and frees held keys; it reconnects by itself on launch', async ({ page }) => {
+  await page.addInitScript(MOCK);
+  await page.goto('/');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OpenKeys }).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OpenKeys }).__openkeys.useApp.getState().updateSettings({ inputSource: 'midi', onboarded: true }));
+  await page.getByRole('button', { name: /Library/ }).first().click();
+  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
+  await page.getByRole('button', { name: 'Connect MIDI keyboard' }).click();
+  await expect(page.locator('.meter')).toContainText('CASIO USB-MIDI');
+  await page.getByRole('button', { name: 'Play along', exact: true }).click();
+  await page.getByRole('button', { name: /Start/ }).click();
+  await expect(page.getByRole('button', { name: /Stop/ })).toBeVisible();
+  // Two keys held down when the cable comes out.
+  await page.evaluate(() => {
+    const send = (window as unknown as { __midiSend: (b: number[]) => void }).__midiSend;
+    send([0x90, 64, 80]);
+    send([0x90, 67, 80]);
+  });
+  expect(await page.evaluate(() => (globalThis as unknown as { __openkeys: OpenKeys }).__openkeys.runtime.bus.held.size)).toBe(2);
+  await page.evaluate(() => (window as unknown as { __midiUnplug: () => void }).__midiUnplug());
+  await expect(page.getByText(/CASIO USB-MIDI disconnected/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Take results' })).toHaveCount(0);
+  expect(await page.evaluate(() => (globalThis as unknown as { __openkeys: OpenKeys }).__openkeys.runtime.bus.held.size)).toBe(0);
+
+  await page.evaluate(() => (window as unknown as { __midiReplug: () => void }).__midiReplug());
+  await expect(page.getByText(/CASIO USB-MIDI connected/)).toBeVisible();
+
+  // Next launch: the keyboard is picked up without pressing Connect.
+  await page.reload();
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OpenKeys }).__openkeys.runtime.midi?.current?.name === 'CASIO USB-MIDI');
+});
 
 test('MIDI keyboard: connects, judges exactly, handles unplugging', async ({ page }) => {
   await page.addInitScript(MOCK);

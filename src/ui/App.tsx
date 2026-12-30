@@ -47,7 +47,7 @@ export function App() {
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    void loadSettings();
+    void loadSettings().then(() => runtime.resumeMidi());
     void registerPwa();
     // Screens are loaded lazily so the shell paints fast.
     void import('./screens/index').then((m) => setScreens(m.SCREENS));

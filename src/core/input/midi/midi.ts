@@ -25,6 +25,16 @@ export function webMidiSupported(): boolean {
   return typeof navigator !== 'undefined' && typeof (navigator as Navigator & { requestMIDIAccess?: unknown }).requestMIDIAccess === 'function';
 }
 
+/** Was MIDI access granted before, so it can start without asking (e.g. on launch)? */
+export async function midiPermissionGranted(): Promise<boolean> {
+  try {
+    const status = await navigator.permissions?.query({ name: 'midi' as PermissionName });
+    return status?.state === 'granted';
+  } catch {
+    return false; // browsers that cannot query the MIDI permission
+  }
+}
+
 /**
  * MIDI keyboard input over Web MIDI: exact notes, timing, velocity and pedal. Timestamps are
  * mapped from the performance.now() clock to the AudioContext clock (never "time received").
@@ -48,6 +58,9 @@ export class MidiInput implements InputPlugin {
   latency = 0;
   current: MIDIInput | null = null;
   lastRaw = new Map<number, number>();
+  /** Keys and pedals down on the current device, released if it goes away. */
+  private down = new Set<number>();
+  private pedals = new Set<number>();
   private readonly ev = new Emitter<NoteEvent>();
   private readonly st = new Emitter<InputStatus>();
 
@@ -124,11 +137,18 @@ export class MidiInput implements InputPlugin {
   private attach() {
     if (!this.access) return;
     let chosen: MIDIInput | null = null;
+    const connected: MIDIInput[] = [];
     this.access.inputs.forEach((p) => {
       if (p.state !== 'connected') return;
+      connected.push(p);
       if (this.wanted ? p.name === this.wanted : !chosen) chosen = p;
     });
-    if (!chosen && this.wanted) return; // wait for the remembered device
+    // The remembered device is missing: wait for it, unless only one keyboard is plugged in
+    // (USB adapters do not always report the same name).
+    if (!chosen && this.wanted) {
+      if (connected.length !== 1) return;
+      chosen = connected[0];
+    }
     const input = chosen as MIDIInput | null;
     if (!input) return;
     this.current = input;
@@ -139,6 +159,12 @@ export class MidiInput implements InputPlugin {
   private detach() {
     if (this.current) this.current.onmidimessage = null;
     this.current = null;
+    // An unplugged keyboard never sends its note-offs: release what it left down.
+    const time = this.clock.now();
+    for (const midi of this.down) this.ev.emit({ kind: 'noteOff', midi, time, velocity: 0, confidence: 1, source: 'midi' });
+    for (const midi of this.pedals) this.ev.emit({ kind: 'pedal', midi, time, velocity: 0, confidence: 1, source: 'midi' });
+    this.down.clear();
+    this.pedals.clear();
   }
 
   private onMessage(m: MIDIMessageEvent, device: string) {
@@ -154,10 +180,14 @@ export class MidiInput implements InputPlugin {
     if (parsed.type === 'noteOn') {
       const raw = parsed.velocity / 127;
       this.lastRaw.set(parsed.note, raw);
+      this.down.add(parsed.note);
       this.ev.emit({ kind: 'noteOn', midi: parsed.note, time, velocity: this.curve(raw), confidence: 1, source: 'midi' });
     } else if (parsed.type === 'noteOff') {
+      this.down.delete(parsed.note);
       this.ev.emit({ kind: 'noteOff', midi: parsed.note, time, velocity: parsed.velocity / 127, confidence: 1, source: 'midi' });
     } else if (parsed.type === 'cc' && (parsed.controller === 64 || parsed.controller === 66 || parsed.controller === 67)) {
+      if (parsed.value >= 64) this.pedals.add(parsed.controller);
+      else this.pedals.delete(parsed.controller);
       this.ev.emit({ kind: 'pedal', midi: parsed.controller, time, velocity: parsed.value / 127, confidence: 1, source: 'midi' });
     }
   }

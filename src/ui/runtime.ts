@@ -14,7 +14,7 @@ import type { CalibrationData } from '../core/calibration/types';
 import { profileKey } from '../core/calibration/types';
 import { loadCalibration } from '../core/calibration/store';
 import { Emitter } from '../core/emitter';
-import { MidiInput, MidiOutSink, webMidiSupported } from '../core/input/midi/midi';
+import { MidiInput, MidiOutSink, midiPermissionGranted, webMidiSupported } from '../core/input/midi/midi';
 import { velocityCurve } from '../core/calibration/compute';
 
 /** Soft playing and faint registers reach this far (dB) below a middle C at normal strength. */
@@ -45,6 +45,8 @@ class Runtime {
   mic: MicInput | null = null;
   midi: MidiInput | null = null;
   readonly midiStatus = new Emitter<string>();
+  /** The judged MIDI keyboard went away (unplugged or switched off). */
+  readonly midiLost = new Emitter<void>();
   calibration: CalibrationData = {};
   readonly micStatus = new Emitter<string>();
   readonly calibrationChanged = new Emitter<CalibrationData>();
@@ -203,13 +205,22 @@ class Runtime {
     return e.velocity ?? 0.5;
   }
 
-  /** Requests Web MIDI access (after the explanation, from a user gesture). */
-  async startMidi(): Promise<MidiInput | null> {
+  /** Starts MIDI on launch when it was chosen and allowed before, so the keyboard just works. */
+  async resumeMidi(): Promise<void> {
+    if (getSettings().inputSource !== 'midi' || this.midi || !webMidiSupported()) return;
+    if (await midiPermissionGranted()) await this.startMidi(false);
+  }
+
+  /**
+   * Requests Web MIDI access (after the explanation, from a user gesture). Without a gesture the
+   * audio can't start yet; the first tap starts it.
+   */
+  async startMidi(fromGesture = true): Promise<MidiInput | null> {
     if (!webMidiSupported()) {
       this.midiStatus.emit('unsupported');
       return null;
     }
-    await this.ensureAudio();
+    if (fromGesture) await this.ensureAudio();
     if (!this.midi) {
       const midi = new MidiInput(this.clock);
       this.midi = midi;
@@ -223,6 +234,7 @@ class Runtime {
       midi.ports.on(() => this.applyMidiOut());
       midi.deviceChanged.on((name) => {
         meter.set({ ...meter.value, source: 'midi', deviceName: name, active: !!name });
+        if (!name && getSettings().inputSource === 'midi') this.midiLost.emit();
         if (name && name !== getSettings().midiInputName) useApp.getState().updateSettings({ midiInputName: name });
         void this.reloadCalibration();
       });

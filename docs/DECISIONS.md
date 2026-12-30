@@ -158,3 +158,12 @@ frustrating feedback**. This file records those choices and why.
     practice view shows whole octaves around the piece (or the practised hand if the piece is too wide).
 42. **Library difficulty is a range**, from the easiest arrangement to the hardest, and sorting uses the easiest:
     a song is as approachable as its simplest version.
+43. **An unplugged MIDI keyboard lets go of everything.** It never sends the note-offs for keys that were down,
+    so the MIDI input releases them (and the pedals) itself; held-key state, lit keys and the app piano all clear.
+    Wait mode keeps waiting for the keyboard to come back. Timed modes stop the take without saving it, and Start
+    carries on from the bar where it stopped. A true pause would need the scheduler and every follower to stop
+    their clocks, for a case that is rare and easily recovered from.
+44. **MIDI reconnects by itself.** On launch, if MIDI was the chosen input and the browser already allows it,
+    MIDI starts without the Connect button; the audio still waits for the first tap, as browsers require. The
+    last-used keyboard is picked by name. If it isn't there but exactly one other input is, that one is used:
+    USB-MIDI adapters don't always report the same name.
