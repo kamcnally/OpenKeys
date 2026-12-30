@@ -10,6 +10,8 @@ import {
   type KidSong,
 } from "../../core/kid/kid";
 import { webMidiSupported } from "../../core/input/midi/midi";
+import { outsideKeyboard } from "../../core/score/validate";
+import { midiToName } from "../../core/music";
 import { getSettings, useApp } from "../store";
 import { runtime } from "../runtime";
 import { practice } from "../practice/controller";
@@ -83,6 +85,7 @@ function KidSongs({ onPick }: { onPick: (s: KidSong) => void }) {
   const groups = mySongs.length
     ? [...GROUPS, { title: KID_MY_SONGS, songs: mySongs }]
     : GROUPS;
+  const range = useApp((s) => s.settings.range);
   const [best, setBest] = useState<Record<string, number>>({});
   useEffect(() => {
     void kvGet<Record<string, number>>(KID_STARS_KEY)
@@ -103,6 +106,8 @@ function KidSongs({ onPick }: { onPick: (s: KidSong) => void }) {
             {group.songs.map((song) => {
               const notes = openingNotes(song.score);
               const stars = best[song.id] ?? 0;
+              // The child plays the melody; the app plays the left hand.
+              const needs = outsideKeyboard(song.score.notes.filter((n) => n.hand !== "L"), range);
               return (
                 <button
                   key={song.id}
@@ -125,6 +130,11 @@ function KidSongs({ onPick }: { onPick: (s: KidSong) => void }) {
                     ))}
                   </span>
                   <span className="kid-song-title">{song.title}</span>
+                  {needs && (
+                    <span className="kid-song-range">
+                      Needs keys {midiToName(needs.low)} to {midiToName(needs.high)}, more than this keyboard has
+                    </span>
+                  )}
                   <span
                     className="kid-stars"
                     role="img"

@@ -25,6 +25,12 @@ export function noteRange(notes: readonly ScoreNote[]): { low: number; high: num
   return notes.length ? { low, high } : { low: 60, high: 60 };
 }
 
+/** The keys the notes span when some of them are outside the keyboard; null when they all fit. */
+export function outsideKeyboard(notes: readonly ScoreNote[], range: KeyboardRange): KeyboardRange | null {
+  const span = noteRange(notes);
+  return notes.length && (span.low < range.low || span.high > range.high) ? span : null;
+}
+
 export function checkRange(score: Score, range: KeyboardRange): RangeReport {
   const { low, high } = noteRange(score.notes);
   const outOfRange = score.notes.filter((n) => n.midi < range.low || n.midi > range.high);

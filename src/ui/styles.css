@@ -1704,6 +1704,11 @@ kbd {
   line-height: 1.2;
   font-weight: var(--weight-medium);
 }
+/* For the grown-up: the song needs keys the keyboard (Settings / Input / range) doesn't have. */
+.kid-song-range {
+  font-size: var(--type-caption-size, 13px);
+  color: var(--text-secondary);
+}
 .kid-dots {
   display: flex;
   gap: 6px;
@@ -1914,4 +1919,9 @@ kbd {
   .kid-result-stars .kid-star {
     animation-duration: 1ms;
   }
+}
+
+/* Library: arrangements that need more keys than the keyboard has. */
+.range-note {
+  margin: var(--space-sm) 0 0;
 }

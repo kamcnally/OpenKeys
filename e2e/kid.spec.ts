@@ -187,3 +187,18 @@ test('kid mode: a grown-up picks Wait and a slower speed; both are remembered an
   await expect(done).toBeVisible({ timeout: 15_000 });
   await expect(done.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
 });
+
+test('songs that need more keys than the keyboard has are flagged, in kid mode and the Library', async ({ page }) => {
+  await page.goto('/?kid');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  // The default 61 keys fit every kid song.
+  await expect(page.getByRole('heading', { name: 'Pick a song' })).toBeVisible();
+  await expect(page.getByText(/more than this keyboard has/)).toHaveCount(0);
+  // One octave, C4 to C5.
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ range: { low: 60, high: 72 } }));
+  await expect(page.getByText(/more than this keyboard has/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Hot Cross Buns/ })).not.toContainText('more than this keyboard has');
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ kidMode: false }));
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Library' }).click();
+  await expect(page.locator('.card', { hasText: 'Ode to Joy' }).locator('.range-note')).toContainText('outside your keyboard (C4–C5)');
+});

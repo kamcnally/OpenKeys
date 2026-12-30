@@ -215,3 +215,7 @@ frustrating feedback**. This file records those choices and why.
     some songs) do better when the music waits at every note, so Wait is one tap away, next to three
     speeds (60, 80 and 100 %; 80 % by default, which Listen uses too). Both are remembered and locked
     while a song plays, like the music switch, so a stray tap mid-song changes nothing.
+50. **Songs that need more keys than the keyboard are flagged, not hidden.** The keyboard range in Settings
+    (lowest and highest key) is checked against every arrangement in the Library and every kid song (the
+    melody only: the app plays the left hand). A song that doesn't fit says which keys it needs, so a
+    grown-up can choose another arrangement, change the range, or fold it on import; it still plays.

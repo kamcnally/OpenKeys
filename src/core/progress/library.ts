@@ -3,6 +3,7 @@ import { BUILT_IN_SONGS, SONG_LICENSE, type BuiltInSong } from '../content/songs
 import { parseAbc } from '../score/abc';
 import { parseMusicXml } from '../score/musicxml';
 import { estimateDifficulty } from '../score/difficulty';
+import { noteRange, type KeyboardRange } from '../score/validate';
 import { getDb, type StoredScore } from './db';
 
 export type Variant = 'R' | 'easy' | 'full';
@@ -46,7 +47,9 @@ export interface LibraryEntry {
   /** The hardest arrangement, when there are several. */
   maxDifficulty?: number;
   pieceId?: string;
-  variants?: { variant: Variant; id: string; difficulty: number }[];
+  variants?: { variant: Variant; id: string; difficulty: number; range: KeyboardRange }[];
+  /** Lowest and highest note (imported scores; built-ins have one per arrangement). */
+  range?: KeyboardRange;
   blurb?: string;
   addedAt?: number;
   lastPlayedAt?: number;
@@ -68,7 +71,7 @@ export function builtInEntries(): LibraryEntry[] {
   return BUILT_IN_SONGS.map((song) => {
     const variants = builtInVariants(song).map((variant) => {
       const s = builtInScore(song, variant);
-      return { variant, id: s.id, difficulty: difficultyOf(s) };
+      return { variant, id: s.id, difficulty: difficultyOf(s), range: noteRange(s.notes) };
     });
     const easy = builtInScore(song, 'easy');
     return {
@@ -97,6 +100,7 @@ export async function importedEntries(): Promise<LibraryEntry[]> {
     addedAt: r.addedAt,
     lastPlayedAt: r.lastPlayedAt,
     measures: r.score.measures.length,
+    range: noteRange(r.score.notes),
   }));
 }
 

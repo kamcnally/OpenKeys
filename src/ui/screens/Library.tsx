@@ -5,6 +5,8 @@ import { serializeScore } from '../../core/score/json';
 import { useApp } from '../store';
 import { pickFiles, downloadText } from '../importer';
 import { heatColor } from '../practice/ResultsPanel';
+import { midiToName } from '../../core/music';
+import type { KeyboardRange } from '../../core/score/validate';
 
 type Filter = 'all' | 'built-in' | 'imported';
 type Sort = 'difficulty' | 'title' | 'recent';
@@ -22,6 +24,7 @@ export function Library() {
   const [maxDiff, setMaxDiff] = useState(10);
   const [mastery, setMastery] = useState<Map<string, Map<number, number>>>(new Map());
   const builtIns = useMemo(() => builtInEntries(), []);
+  const keyboard = useApp((s) => s.settings.range);
 
   const refresh = () => void importedEntries().then(setImported).catch(() => setImported([]));
   useEffect(refresh, [pendingImport]);
@@ -104,6 +107,7 @@ export function Library() {
               </span>
             </div>
             {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
+            <RangeNote entry={e} keyboard={keyboard} />
             <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
             <div className="row" style={{ marginTop: 10 }}>
               {e.variants ? (
@@ -166,5 +170,23 @@ export function MasteryStrip({ measures, mastery }: { measures: number; mastery?
         return <div key={i} style={{ flex: 1, background: v === undefined ? 'var(--bg-3)' : heatColor(v).background }} />;
       })}
     </div>
+  );
+}
+
+/** Says which arrangements need keys the keyboard (Settings / Input) doesn't have. */
+function RangeNote({ entry, keyboard }: { entry: LibraryEntry; keyboard: KeyboardRange }) {
+  const fits = (r: KeyboardRange) => r.low >= keyboard.low && r.high <= keyboard.high;
+  const yours = `${midiToName(keyboard.low)}–${midiToName(keyboard.high)}`;
+  if (entry.variants) {
+    const wide = entry.variants.filter((v) => !fits(v.range));
+    if (!wide.length) return null;
+    const which = wide.length === entry.variants.length ? 'Every arrangement needs' : `${wide.map((v) => VARIANT_LABEL[v.variant]).join(' and ')} needs`;
+    return <p className="small muted range-note">{which} keys outside your keyboard ({yours}).</p>;
+  }
+  if (!entry.range || fits(entry.range)) return null;
+  return (
+    <p className="small muted range-note">
+      Needs {midiToName(entry.range.low)}–{midiToName(entry.range.high)}, outside your keyboard ({yours}).
+    </p>
   );
 }
