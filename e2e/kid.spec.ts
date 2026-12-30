@@ -203,3 +203,36 @@ test('songs that need more keys than the keyboard has are flagged, in kid mode a
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Library' }).click();
   await expect(page.locator('.card', { hasText: 'Ode to Joy' }).locator('.range-note')).toContainText('outside your keyboard (C4–C5)');
 });
+
+test('kid mode: can open on every launch, and has no external links or requests to other sites', async ({ page, baseURL }) => {
+  test.setTimeout(90_000);
+  const elsewhere: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).origin !== new URL(baseURL!).origin && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) elsewhere.push(r.url());
+  });
+  const external = () =>
+    page.evaluate(() => [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((a) => a.origin !== location.origin).map((a) => a.href));
+  await page.goto('/');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ onboarded: true, inputSource: 'virtual' }));
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Practice' }).click();
+  await page.getByLabel('Open in kid mode every time').check();
+  // The next launch opens in kid mode.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Pick a song' })).toBeVisible();
+  expect(await external()).toEqual([]);
+  await page.getByRole('button', { name: /Twinkle/ }).click();
+  await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
+  expect(await external()).toEqual([]);
+  // A grown-up leaves it; the launch after that is kid mode again.
+  const exit = page.getByRole('button', { name: 'Grown-ups: hold to leave kid mode' });
+  await exit.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(2300);
+  await page.mouse.up();
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Pick a song' })).toBeVisible();
+  expect(elsewhere).toEqual([]);
+});

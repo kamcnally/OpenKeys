@@ -62,6 +62,8 @@ export interface Settings {
   kidPractice: 'flow' | 'wait';
   /** Kid mode playing speed (tempo factor). */
   kidTempo: number;
+  /** Open in kid mode on every launch, even after a grown-up left it. */
+  kidOnLaunch: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -104,6 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   kidMusic: true,
   kidPractice: 'flow',
   kidTempo: 0.8,
+  kidOnLaunch: false,
 };
 
 /** Merges stored settings over defaults (new fields get defaults after upgrades). */

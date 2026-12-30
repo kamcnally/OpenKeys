@@ -229,3 +229,7 @@ frustrating feedback**. This file records those choices and why.
     control height and the icon buttons take the full control size when the pointer is coarse, so a mouse
     keeps the compact layout. The on-screen piano is the exception, because its keys must line up with the
     real keyboard. An e2e test checks 1280×800 and 800×1280 for small controls and sideways scrolling.
+53. **Kid mode can open on every launch.** Kid mode is remembered, so the app reopens in it until a grown-up
+    leaves. On a child's own tablet the grown-up also wants it back after leaving to change something, so
+    Settings / Practice has "Open in kid mode every time". The kid shell has no links out and the app makes
+    no requests to other sites (an e2e test checks both); there are no ads, analytics or accounts anywhere.

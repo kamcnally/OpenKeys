@@ -31,6 +31,17 @@ export function SettingsScreen() {
 
       {tab === 'practice' && (
         <div className="col" style={{ gap: 20 }}>
+          <Section title="Kid mode">
+            <label className="check">
+              <input type="checkbox" checked={s.kidOnLaunch} onChange={bool('kidOnLaunch')} /> Open in kid mode every time
+            </label>
+            <p className="small muted" style={{ margin: 0 }}>To leave kid mode, hold the round button in its top corner for 2 seconds.</p>
+            <div className="row">
+              <button className="btn small" onClick={() => update({ kidMode: true })}>
+                Open kid mode
+              </button>
+            </div>
+          </Section>
           <Section title="Judging">
             <label className="field">
               Timing windows
