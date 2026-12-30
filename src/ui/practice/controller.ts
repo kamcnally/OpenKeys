@@ -169,10 +169,7 @@ class PracticeController {
       // Keyboard unplugged: timed modes can't go on without it, so the take stops unsaved and Start
       // carries on from that bar. Wait mode simply waits, and Listen needs no keyboard.
       runtime.midiLost.on(() => {
-        if (opts.mode === 'wait' || opts.mode === 'listen') return;
-        const beat = session.viewBeat(engine.now());
-        this.stop(false);
-        this.setIdleBeat(beat);
+        if (opts.mode !== 'wait' && opts.mode !== 'listen') this.stop(false);
       }),
       session.feedback.on((fb) => this.onFeedback(fb, score)),
       session.stateChange.on((st) => this.stateChange.emit(st)),
@@ -275,7 +272,7 @@ class PracticeController {
     this.takeEnded.emit(result);
   }
 
-  /** Stops the current take; returns its result. */
+  /** Stops the current take and reports its result; with `emit` false the take is dropped unsaved. */
   stop(emit = true): void {
     const s = this.session;
     if (!s) return;
@@ -283,11 +280,14 @@ class PracticeController {
       this.cleanup();
       return;
     }
-    const res = s.stop();
     if (!emit) {
+      // Unsubscribe first: the session's finished event would otherwise score and save the take.
+      // The cursor keeps its place, so Start carries on from there.
       this.cleanup();
+      s.stop();
       return;
     }
+    const res = s.stop();
     // finished.emit() inside stop() triggers finish(); if nothing was judged, report null.
     if (!res) {
       this.cleanup();

@@ -54,6 +54,8 @@ test('MIDI keyboard: unplugging mid-take stops it and frees held keys; it reconn
   await page.getByRole('button', { name: 'Play along', exact: true }).click();
   await page.getByRole('button', { name: /Start/ }).click();
   await expect(page.getByRole('button', { name: /Stop/ })).toBeVisible();
+  // Past the one-bar count-in, so the held keys are judged: a judged take must still be dropped unsaved.
+  await page.waitForTimeout(3000);
   // Two keys held down when the cable comes out.
   await page.evaluate(() => {
     const send = (window as unknown as { __midiSend: (b: number[]) => void }).__midiSend;
