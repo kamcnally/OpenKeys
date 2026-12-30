@@ -11,6 +11,24 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
 
 ![OpenKeys practice screen: sheet music with coloured notes, falling notes and the on-screen keyboard](docs/practice.png)
 
+## This fork: an Android tablet app for a child
+
+This fork (from [PaulJoshi/OpenKeys](https://github.com/PaulJoshi/OpenKeys), MIT) makes OpenKeys work as an
+installed Android tablet app for a young child playing a MIDI keyboard through a USB adapter:
+
+- **Kid mode** (from [amitmahulkar/OpenKeys](https://github.com/amitmahulkar/OpenKeys)): big coloured keys,
+  picture song picker, backing music, Flow or Wait, three speeds; it can open on every launch.
+- **MIDI that survives real life**: unplugging mid-song, reconnecting on launch, fixed-velocity keyboards.
+- **Tablet use**: 48 px touch targets, the screen stays on, songs flagged when they need more keys than the
+  keyboard has, the whole piano precached for offline use.
+- **The Android app** in [`android/`](android/README.md): a Trusted Web Activity, so it runs in Chrome with Web
+  MIDI. Building, signing and installing it are described there.
+
+> **Values to correct.** This fork is deployed at `https://openkeys-mcnl.vercel.app`, and the Android package
+> name is `uk.mcnl.openkeys`. Both are provisional: change them in `android/twa-manifest.json` and
+> `public/.well-known/assetlinks.json` (see [android/README.md](android/README.md)) before relying on them.
+> The links to openkeys.live in this README and in `index.html` are upstream's site.
+
 ## What it does
 
 - **Practice modes**: *Listen*, *Wait* (the music waits for the right notes: the best way to learn), *Flow* (the music keeps going and
