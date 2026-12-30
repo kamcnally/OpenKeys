@@ -1,0 +1,11 @@
+# Vercel builds from source: never upload local build output, test output or the Android project.
+node_modules
+dist
+dev-dist
+public/samples
+public/models
+test-results
+playwright-report
+tests/fixtures/generated
+android
+.env*

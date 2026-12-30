@@ -9,10 +9,12 @@ frustrating feedback**. This file records those choices and why.
    `@audio-samples/piano-mp3-velocity{4,8,12,16}` packages by `scripts/copy-samples.mjs` into `public/samples`.
    The repository stays small, the site self-hosts them, and no CDN is needed at runtime. Four of the sixteen
    velocity layers (soft → very loud), every minor third, A0–C8 (~22 MB).
-2. **Samples are cached on first use, not precached.** The service worker precaches the app shell, songs and
-   code; samples (and the Basic Pitch model) use a CacheFirst runtime cache. The sampler requests every sample at
-   start-up, so one session with sound makes them available offline, without forcing a 22 MB install on first visit.
-   The medium layer loads first; a light synth plays until it is ready.
+2. **Samples are precached.** The service worker precaches the app shell, songs, code and the piano samples
+   (~22 MB), so an installed app (the Android app in `android/` especially) plays offline from its first launch,
+   even if nobody played a note while it was online. Until December 2026 samples were cached on first use to
+   spare a 22 MB first visit, but then a tablet taken offline before a session with sound had no piano. Only the
+   Basic Pitch model (free-play transcription) is still cached on first use. The medium layer loads first; a light
+   synth plays until it is ready.
 3. **One clock.** Everything is timestamped on `AudioContext.currentTime`. MIDI and DOM events
    (`performance.now()` clock) are mapped with `AudioContext.getOutputTimestamp()`, median-filtered and re-sampled
    every second. Because `getOutputTimestamp().contextTime` is the time of the sample *currently being heard*, a

@@ -56,3 +56,30 @@ test('loads the Salamander piano samples', async ({ page }) => {
   });
   expect(ready).toBe(true);
 });
+
+test('the piano plays offline after the first launch, without ever having played online', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  // Installing the service worker precaches the app and every piano sample; no note is played online.
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const sw = reg.active!;
+    if (sw.state !== 'activated') await new Promise<void>((r) => sw.addEventListener('statechange', () => sw.state === 'activated' && r()));
+  });
+  const samples = await page.evaluate(async () => {
+    let n = 0;
+    for (const name of await caches.keys()) for (const req of await (await caches.open(name)).keys()) if (req.url.includes('/samples/piano/')) n++;
+    return n;
+  });
+  expect(samples).toBe(120);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('button', { name: /Free play/ }).click();
+  await page.keyboard.press('KeyA');
+  await page.waitForFunction(() => {
+    const ok = (globalThis as unknown as { __openkeys: { useApp: { getState: () => { pianoProgress: number } } } }).__openkeys;
+    return ok.useApp.getState().pianoProgress >= 1;
+  }, null, { timeout: 60_000 });
+  expect(await page.evaluate(() => (globalThis as unknown as { __openkeys: { runtime: { engine: { piano: { ready: boolean } } } } }).__openkeys.runtime.engine.piano.ready)).toBe(true);
+  await context.setOffline(false);
+});
