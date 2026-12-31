@@ -15,9 +15,9 @@ test('kid mode: pick a song, start it from the piano, follow the lit keys, earn 
   await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
   await page.getByRole('button', { name: /Mary Had a Little Lamb/ }).click();
   await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
-  // The same three octaves for every song: C3 to B5.
-  await expect(page.locator('.keyboard.kid .key.white')).toHaveCount(21);
-  await expect(page.locator('.keyboard.kid [data-midi="48"]')).toHaveCount(1);
+  // The same keys for every song: three octaves, C3 to B5, and the B below for the G7 chord.
+  await expect(page.locator('.keyboard.kid .key.white')).toHaveCount(22);
+  await expect(page.locator('.keyboard.kid [data-midi="47"]')).toHaveCount(1);
   await expect(page.locator('.keyboard.kid [data-midi="83"]')).toHaveCount(1);
   // Two note views: falling notes (default) and the music staff; the rest of the test plays on the staff.
   await expect(page.getByRole('img', { name: 'Falling notes' })).toBeVisible();
@@ -100,7 +100,7 @@ test('kid mode: a song imported in the Library shows under My songs and plays', 
   await page.getByRole('button', { name: /Test tune for kids/ }).click();
   await expect(page.locator('.kid-play-title')).toHaveText('Test tune for kids');
   await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
-  await expect(page.locator('.keyboard.kid .key.white')).toHaveCount(21);
+  await expect(page.locator('.keyboard.kid .key.white')).toHaveCount(22);
 });
 
 test('kid mode: the music switch turns the backing music off and on', async ({ page }) => {
@@ -282,7 +282,8 @@ test('kid mode: the chords warm-up, then the song in chords, then the next step'
   await page.getByRole('button', { name: /Hot Cross Buns/ }).click();
   await expect(what.getByRole('radio', { name: 'Chords', exact: true })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.kid-chord-now')).toHaveText('C');
-  // Meet the chords: C, C, G, G, C, each held until the next one comes.
+  await expect(page.locator('.kid-chord-keys')).toHaveText('C E G');
+  // Meet the chords: C, C, G7, G7, C, each held until the next one comes.
   await page.getByRole('button', { name: /Meet the chords/ }).click();
   await page.getByRole('button', { name: /Play/ }).click();
   const done = page.getByRole('dialog', { name: 'Song finished' });

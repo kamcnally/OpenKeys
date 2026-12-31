@@ -3,8 +3,7 @@ import { TempoMap } from '../../core/score/tempo';
 import type { Score } from '../../core/types';
 import { kvGet, kvSet } from '../../core/progress/db';
 import { cheerFor, KID_KEY_RANGE, kidStars, type KidSong } from '../../core/kid/kid';
-import { chordName, childNotes, kidPartScore, kidParts, nextPart, partChords, partFor, partHands, partLabel, starsKey, warmUpSong, KID_PARTS, type KidPart } from '../../core/kid/chords';
-import type { ChordSegment } from '../../core/kid/backing';
+import { childNotes, kidPartScore, kidParts, nextPart, partChords, partFor, partHands, partLabel, starsKey, warmUpSong, KID_PARTS, type KidChord, type KidPart } from '../../core/kid/chords';
 import { useDark, useMedia } from '../hooks';
 import { useApp } from '../store';
 import { runtime } from '../runtime';
@@ -195,7 +194,7 @@ export function KidPlay({ song, onBack }: { song: KidSong; onBack: () => void })
         ) : (
           <FallingNotes score={shown} low={low} high={high} hands={hands} lookAheadSec={LOOK_AHEAD} dark={dark} showNames noteColor={kidColor} noteLabel={kidLabel} />
         )}
-        {chords.length > 0 && <ChordName chords={chords} />}
+        {chords.length > 0 && <ChordName chords={chords} staff={view === 'staff'} />}
         {!running && !done && (
           <div className="kid-overlay">
             <div className="row kid-actions">
@@ -290,8 +289,8 @@ export function PartChoice({ song, value, onChange }: { song?: KidSong; value: K
   return <KidChoice label="Play" icon="piano" name="What to play" value={value} options={parts.map((p) => [p, partLabel(p)] as const)} onChange={onChange} />;
 }
 
-/** The chord to play now, big, and the one after it, from the clock (no re-render per frame). */
-function ChordName({ chords }: { chords: readonly ChordSegment[] }) {
+/** The chord to play now, big, with its keys, and the one after it, from the clock (no re-render per frame). */
+function ChordName({ chords, staff }: { chords: readonly KidChord[]; staff: boolean }) {
   const [at, setAt] = useState(0);
   useEffect(() => {
     let raf = 0;
@@ -307,11 +306,12 @@ function ChordName({ chords }: { chords: readonly ChordSegment[] }) {
     return () => cancelAnimationFrame(raf);
   }, [chords]);
   const now = chords[at];
-  const then = chords.slice(at + 1).find((c) => chordName(c.symbol) !== chordName(now.symbol));
+  const then = chords.slice(at + 1).find((c) => c.name !== now.name);
   return (
-    <div className="kid-chord" aria-live="polite">
-      <span className="kid-chord-now">{chordName(now.symbol)}</span>
-      {then && <span className="kid-chord-next">then {chordName(then.symbol)}</span>}
+    <div className={`kid-chord${staff ? ' on-staff' : ''}`} aria-live="polite">
+      <span className="kid-chord-now">{now.name}</span>
+      {now.keys.length > 1 && <span className="kid-chord-keys">{now.letters}</span>}
+      {then && <span className="kid-chord-next">then {then.name}</span>}
     </div>
   );
 }

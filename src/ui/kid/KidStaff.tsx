@@ -122,11 +122,15 @@ export function KidStaff({ score, lookAheadSec }: Props) {
           const step = st.stepOf(n.midi);
           const y = yOf(step);
           const chord = st.groups.get(n.startBeat)!;
+          // Two notes a step apart (F and G in B F G) can't share a place: the upper one sits on the
+          // other side of the stem, as in printed music, and the stem is drawn once, from the others.
+          const beside = chordBeside(chord).has(step);
           // Black until played; then green for right, red for wrong.
           const fill = mark ? kidMarkColor(mark, false) : ink;
           const past = x < playX - s && !!mark;
           const shape = noteShape(n.durationBeats);
           const rx = s * (shape.stem ? 0.7 : 0.8);
+          const hx = beside ? x + rx * 1.86 : x;
           const ry = s * 0.52;
           ctx.globalAlpha = past ? 0.35 : 1;
           // Ledger lines.
@@ -135,8 +139,8 @@ export function KidStaff({ score, lookAheadSec }: Props) {
           for (const ls of ledgerSteps(step)) {
             const ly = Math.round(yOf(ls)) + 0.5;
             ctx.beginPath();
-            ctx.moveTo(x - rx * 1.7, ly);
-            ctx.lineTo(x + rx * 1.7, ly);
+            ctx.moveTo(hx - rx * 1.7, ly);
+            ctx.lineTo(hx + rx * 1.7, ly);
             ctx.stroke();
           }
           // Time to play: a flat disc in the key's colour behind the note at the play line.
@@ -150,7 +154,7 @@ export function KidStaff({ score, lookAheadSec }: Props) {
           }
           // Left-hand stems always point up, clear of the letters stacked under the bass staff.
           const up = st.clef === 'bass' || stemUp((chord[0] + chord[chord.length - 1]) / 2);
-          drawNote(ctx, x, y, step, s, rx, ry, shape, fill, ink, col.bg, up);
+          drawNote(ctx, hx, y, step, s, rx, ry, beside ? { ...shape, stem: false, flags: 0 } : shape, fill, ink, col.bg, up, shape.stem);
           if (isBlackKey(n.midi)) drawSharp(ctx, x - rx - s * 0.75, y, s, ink);
           // Letter name under the staff, a small aid while the child learns to read the notes.
           const row = chord.length - 1 - chord.indexOf(step);
@@ -196,8 +200,9 @@ export function KidStaff({ score, lookAheadSec }: Props) {
 type Ctx = CanvasRenderingContext2D;
 
 /** One written note: head (filled or hollow), stem, flags and dot, the head in the note's colour. */
-function drawNote(ctx: Ctx, x: number, y: number, step: number, s: number, rx: number, ry: number, shape: NoteShape, fill: string, ink: string, bg: string, up: boolean) {
-  const tilt = shape.stem ? -0.35 : 0;
+/** `stemmed`: the head is shaped for a stem even when this head doesn't draw one (a chord's second head). */
+function drawNote(ctx: Ctx, x: number, y: number, step: number, s: number, rx: number, ry: number, shape: NoteShape, fill: string, ink: string, bg: string, up: boolean, stemmed = shape.stem) {
+  const tilt = stemmed ? -0.35 : 0;
   ctx.fillStyle = fill;
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, tilt, 0, Math.PI * 2);
@@ -209,7 +214,7 @@ function drawNote(ctx: Ctx, x: number, y: number, step: number, s: number, rx: n
     // The hole of a half or whole note.
     ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.ellipse(x, y, rx * (shape.stem ? 0.62 : 0.45), ry * (shape.stem ? 0.42 : 0.62), shape.stem ? -0.6 : 0.9, 0, Math.PI * 2);
+    ctx.ellipse(x, y, rx * (stemmed ? 0.62 : 0.45), ry * (stemmed ? 0.42 : 0.62), stemmed ? -0.6 : 0.9, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -243,6 +248,13 @@ function drawNote(ctx: Ctx, x: number, y: number, step: number, s: number, rx: n
     ctx.arc(x + rx + s * 0.45, y + dy, s * 0.13, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+/** Steps of a chord's notes that sit beside the stem: the upper of each pair a step apart, from the bottom. */
+function chordBeside(steps: readonly number[]): Set<number> {
+  const out = new Set<number>();
+  for (let i = 1; i < steps.length; i++) if (steps[i] - steps[i - 1] === 1 && !out.has(steps[i - 1])) out.add(steps[i]);
+  return out;
 }
 
 /** A sharp sign: two upright strokes and two thick rising bars. */

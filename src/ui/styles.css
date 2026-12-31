@@ -1861,6 +1861,14 @@ kbd {
   font-size: 48px;
   line-height: 1;
 }
+/* On the staff the notes come in along the top: the name sits in the empty bottom corner instead. */
+.kid-chord.on-staff {
+  top: auto;
+  bottom: var(--space-md);
+}
+.kid-chord-keys {
+  font-size: 24px;
+}
 .kid-chord-next {
   font-size: 20px;
   color: var(--text-secondary);

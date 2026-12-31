@@ -30,21 +30,55 @@ function chordSize(part: KidPart): 1 | 3 {
   return part === 'roots' || part === 'bothRoots' ? 1 : 3;
 }
 
-/**
- * Lowest key of the child's chords. Every chord note sits in the octave from C3, so the hand stays
- * in one place: C = C E G, F = C F A, G (and G7) = D G B. A 7th is left out: three notes at most.
- */
+/** The octave of the child's chords: from C3, the C below middle C (left little finger). */
 const CHORD_OCTAVE = 48;
+
+/**
+ * The left-hand chords beginner piano books teach in C position (little finger on the C below
+ * middle C), so the hand stays in place: C = C E G, F = C F A, and G as G7 = B F G (the little
+ * finger slips down to B). G is played as G7 there, as the books do.
+ */
+const C_POSITION: Record<string, { name: string; keys: number[] }> = {
+  C: { name: 'C', keys: [48, 52, 55] },
+  F: { name: 'F', keys: [48, 53, 57] },
+  G: { name: 'G7', keys: [47, 53, 55] },
+  G7: { name: 'G7', keys: [47, 53, 55] },
+};
+
+/** A chord as the child plays it: its name, its keys, and the keys' letters (lowest first). */
+export interface KidChordShape {
+  name: string;
+  keys: number[];
+  letters: string;
+}
+
+const LETTERS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+/**
+ * How the child plays a chord: one note (the chord's own note, from C3) or three. Songs in C use
+ * the C-position shapes; other chords (and songs in other keys) put every note in the octave from
+ * C3, leaving out a 7th.
+ */
+export function chordShape(symbol: string, notes: 1 | 3, inC: boolean): KidChordShape {
+  const pcs = chordPitchClasses(symbol);
+  const taught = inC ? C_POSITION[symbol] : undefined;
+  const keys =
+    notes === 1 ? [CHORD_OCTAVE + pcs[0]] : taught ? taught.keys : pcs.slice(0, 3).map((pc) => CHORD_OCTAVE + pc).sort((a, b) => a - b);
+  const name = notes === 3 && taught ? taught.name : symbol.replace(/7$/, '');
+  return { name, keys, letters: keys.map((k) => LETTERS[k % 12]).join(' ') };
+}
+
+/** Songs in C (no sharps or flats) use the C-position chord shapes. */
+function inC(score: Score): boolean {
+  return (score.keySignatures[0]?.fifths ?? 0) === 0;
+}
 
 /** The child's left hand from a chord chart: each chord held for its full length (so it is written as one note), one note or three. */
 export function chordPart(score: Score, chart: string, notes: 1 | 3): ScoreNote[] {
-  return chordSegments(score, chart).flatMap(({ symbol, startBeat, endBeat, measure }, si) => {
-    const pcs = chordPitchClasses(symbol).slice(0, notes);
-    return pcs
-      .map((pc) => CHORD_OCTAVE + pc)
-      .sort((a, b) => a - b)
-      .map((midi, i) => ({ id: `ch${si}-${i}`, midi, startBeat, durationBeats: endBeat - startBeat, measure, hand: 'L' as const, velocity: 0.6 }));
-  });
+  const c = inC(score);
+  return chordSegments(score, chart).flatMap(({ symbol, startBeat, endBeat, measure }, si) =>
+    chordShape(symbol, notes, c).keys.map((midi, i) => ({ id: `ch${si}-${i}`, midi, startBeat, durationBeats: endBeat - startBeat, measure, hand: 'L' as const, velocity: 0.6 })),
+  );
 }
 
 /** The parts a song offers: all of them with a chord chart; tune, chords and both when it has its own left hand. */
@@ -76,9 +110,14 @@ export function childNotes(score: Score, part: KidPart): ScoreNote[] {
   return hands === 'both' ? score.notes : score.notes.filter((n) => (hands === 'L' ? n.hand === 'L' : n.hand !== 'L'));
 }
 
-/** Where a song's chord names come from, for the chord parts (none for songs without a chart). */
-export function partChords(song: KidSong, part: KidPart): ChordSegment[] {
-  return part !== 'tune' && song.chart ? chordSegments(song.score, song.chart) : [];
+/** A chord of the song in time, with how the child plays it (for the chord name on screen). */
+export type KidChord = ChordSegment & KidChordShape;
+
+/** The chords to name on screen for the chord parts (none for songs without a chart). */
+export function partChords(song: KidSong, part: KidPart): KidChord[] {
+  if (part === 'tune' || !song.chart) return [];
+  const c = inC(song.score);
+  return chordSegments(song.score, song.chart).map((seg) => ({ ...seg, ...chordShape(seg.symbol, chordSize(part), c) }));
 }
 
 /** The next part to learn after this one, if the song has it. */
@@ -92,19 +131,16 @@ export function starsKey(songId: string, part: KidPart): string {
   return part === 'tune' ? songId : `${songId}:${part}`;
 }
 
-/** The chords of a chart in the order they first appear (G7 counts as G: its 7th isn't played). */
+/** The chords of a chart in the order they first appear (G and G7 count as one chord). */
 export function distinctChords(chart: string): string[] {
   const out: string[] = [];
   for (const sym of chart.split(/[|\s]+/)) {
-    const name = sym.replace(/7$/, '');
-    if (name && name !== '-' && !out.includes(name)) out.push(name);
+    if (!sym || sym === '-') continue;
+    const same = out.findIndex((c) => c.replace(/7$/, '') === sym.replace(/7$/, ''));
+    if (same < 0) out.push(sym);
+    else if (sym.endsWith('7')) out[same] = sym;
   }
   return out;
-}
-
-/** Name shown for a chord: as written, without a 7th the child doesn't play. */
-export function chordName(symbol: string): string {
-  return symbol.replace(/7$/, '');
 }
 
 /**
@@ -121,7 +157,7 @@ export function warmUpSong(song: KidSong): KidSong | null {
     source: 'json',
     tempoMap: [{ beat: 0, bpm: 72 }],
     timeSignatures: [{ beat: 0, numerator: 4, denominator: 4 }],
-    keySignatures: [{ beat: 0, fifths: 0, mode: 'major' }],
+    keySignatures: song.score.keySignatures.slice(0, 1),
     measures: bars.map((_, index) => ({ index, startBeat: index * 4, lengthBeats: 4 })),
     notes: [],
   };
