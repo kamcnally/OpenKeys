@@ -258,3 +258,15 @@ frustrating feedback**. This file records those choices and why.
     next step for the part chosen. Songs a grown-up imports have no chart: they offer chords and both with
     their own left hand, as written. The microphone can miss notes of a chord, so the chord steps say the
     MIDI keyboard is the one to use with them.
+56. **The Android app is OpenKeys in its own WebView, not Chrome.** It began as a Trusted Web Activity, which
+    is Chrome showing the site without its address bar. Parental controls count a TWA as Chrome: Family Link's
+    time limits and "always allowed" for OpenKeys did nothing, and allowing it meant allowing Chrome. In a
+    WebView inside the app, Android and Family Link see one app, OpenKeys. A WebView has no Web MIDI and
+    no screen wake lock, so the app reads the keyboard with Android's MIDI API (USB adapters included) and
+    passes the bytes to the page, and keeps the screen on when the page asks; `src/core/input/midi/android.ts`
+    presents both as the standard browser APIs, so the rest of the app is unchanged and the same build runs
+    in a browser. The app also grants the microphone (asking Android first) and opens the file picker for
+    imports. It uses only Android's own APIs, no libraries. Not in the app: MIDI output to the keyboard, and
+    downloads (backups, recordings): use OpenKeys in Chrome for those. The page still comes from the website,
+    so a web deploy updates the app. Its storage is the app's own, not Chrome's: progress from the TWA does
+    not carry over, except through a backup file.

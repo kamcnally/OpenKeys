@@ -23,12 +23,13 @@ installed Android tablet app for a young child playing a MIDI keyboard through a
 - **MIDI that survives real life**: unplugging mid-song, reconnecting on launch, fixed-velocity keyboards.
 - **Tablet use**: 48 px touch targets, the screen stays on, songs flagged when they need more keys than the
   keyboard has, the whole piano precached for offline use.
-- **The Android app** in [`android/`](android/README.md): a Trusted Web Activity, so it runs in Chrome with Web
-  MIDI. Building, signing and installing it are described there.
+- **The Android app** in [`android/`](android/README.md): OpenKeys in its own WebView, so parental controls
+  such as Family Link see it as its own app, not Chrome. The app reads the MIDI keyboard itself. Building,
+  signing and installing it are described there.
 
 > **Values to correct.** This fork is deployed at `https://openkeys-mcnl.vercel.app`, and the Android package
-> name is `uk.mcnl.openkeys`. Both are provisional: change them in `android/twa-manifest.json` and
-> `public/.well-known/assetlinks.json` (see [android/README.md](android/README.md)) before relying on them.
+> name is `uk.mcnl.openkeys`. Both are provisional: change them in `android/app/build.gradle` (see
+> [android/README.md](android/README.md)) before relying on them.
 > The links to openkeys.live in this README and in `index.html` are upstream's site.
 
 ## What it does
