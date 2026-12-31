@@ -30,20 +30,8 @@ function chordSize(part: KidPart): 1 | 3 {
   return part === 'roots' || part === 'bothRoots' ? 1 : 3;
 }
 
-/** The octave of the child's chords: from C3, the C below middle C (left little finger). */
-const CHORD_OCTAVE = 48;
-
-/**
- * The left-hand chords beginner piano books teach in C position (little finger on the C below
- * middle C), so the hand stays in place: C = C E G, F = C F A, and G as G7 = B F G (the little
- * finger slips down to B). G is played as G7 there, as the books do.
- */
-const C_POSITION: Record<string, { name: string; keys: number[] }> = {
-  C: { name: 'C', keys: [48, 52, 55] },
-  F: { name: 'F', keys: [48, 53, 57] },
-  G: { name: 'G7', keys: [47, 53, 55] },
-  G7: { name: 'G7', keys: [47, 53, 55] },
-};
+/** Middle C: the child's chords stay below it, clear of the tune. */
+const MIDDLE_C = 60;
 
 /** A chord as the child plays it: its name, its keys, and the keys' letters (lowest first). */
 export interface KidChordShape {
@@ -55,29 +43,24 @@ export interface KidChordShape {
 const LETTERS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 /**
- * How the child plays a chord: one note (the chord's own note, from C3) or three. Songs in C use
- * the C-position shapes; other chords (and songs in other keys) put every note in the octave from
- * C3, leaving out a 7th.
+ * How the child plays a chord, as beginner chord charts draw it: root position, the chord's own
+ * note at the bottom (C = C E G, F = F A C, G = G B D), with no 7th (G7 is played as G). Each chord
+ * sits as high as it can below middle C, so C starts on C3 and F and G start just below it. One note
+ * is that bottom note alone.
  */
-export function chordShape(symbol: string, notes: 1 | 3, inC: boolean): KidChordShape {
-  const pcs = chordPitchClasses(symbol);
-  const taught = inC ? C_POSITION[symbol] : undefined;
-  const keys =
-    notes === 1 ? [CHORD_OCTAVE + pcs[0]] : taught ? taught.keys : pcs.slice(0, 3).map((pc) => CHORD_OCTAVE + pc).sort((a, b) => a - b);
-  const name = notes === 3 && taught ? taught.name : symbol.replace(/7$/, '');
-  return { name, keys, letters: keys.map((k) => LETTERS[k % 12]).join(' ') };
-}
-
-/** Songs in C (no sharps or flats) use the C-position chord shapes. */
-function inC(score: Score): boolean {
-  return (score.keySignatures[0]?.fifths ?? 0) === 0;
+export function chordShape(symbol: string, notes: 1 | 3): KidChordShape {
+  const [root, third, fifth] = chordPitchClasses(symbol);
+  const up = (pc: number) => (pc - root + 12) % 12;
+  let bottom = MIDDLE_C - 12 + root;
+  if (bottom + up(fifth) >= MIDDLE_C) bottom -= 12;
+  const keys = notes === 1 ? [bottom] : [bottom, bottom + up(third), bottom + up(fifth)];
+  return { name: symbol.replace(/7$/, ''), keys, letters: keys.map((k) => LETTERS[k % 12]).join(' ') };
 }
 
 /** The child's left hand from a chord chart: each chord held for its full length (so it is written as one note), one note or three. */
 export function chordPart(score: Score, chart: string, notes: 1 | 3): ScoreNote[] {
-  const c = inC(score);
   return chordSegments(score, chart).flatMap(({ symbol, startBeat, endBeat, measure }, si) =>
-    chordShape(symbol, notes, c).keys.map((midi, i) => ({ id: `ch${si}-${i}`, midi, startBeat, durationBeats: endBeat - startBeat, measure, hand: 'L' as const, velocity: 0.6 })),
+    chordShape(symbol, notes).keys.map((midi, i) => ({ id: `ch${si}-${i}`, midi, startBeat, durationBeats: endBeat - startBeat, measure, hand: 'L' as const, velocity: 0.6 })),
   );
 }
 
@@ -116,8 +99,7 @@ export type KidChord = ChordSegment & KidChordShape;
 /** The chords to name on screen for the chord parts (none for songs without a chart). */
 export function partChords(song: KidSong, part: KidPart): KidChord[] {
   if (part === 'tune' || !song.chart) return [];
-  const c = inC(song.score);
-  return chordSegments(song.score, song.chart).map((seg) => ({ ...seg, ...chordShape(seg.symbol, chordSize(part), c) }));
+  return chordSegments(song.score, song.chart).map((seg) => ({ ...seg, ...chordShape(seg.symbol, chordSize(part)) }));
 }
 
 /** The next part to learn after this one, if the song has it. */

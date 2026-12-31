@@ -37,9 +37,9 @@ export function noteLetter(midi: number): string {
 
 /**
  * Kid mode always shows the same keys, so they never move between songs: three octaves, C3 to B5
- * (middle C in the middle), and the B below them for the left hand's G7 chord (B F G).
+ * (middle C in the middle), and F2 to B2 below them for the left hand's F and G chords (F A C, G B D).
  */
-export const KID_KEY_RANGE = { low: 47, high: 83 } as const;
+export const KID_KEY_RANGE = { low: 41, high: 83 } as const;
 
 /** First few melody notes of a score (a song card's "picture"). */
 export function openingNotes(score: Score, count = 5): number[] {

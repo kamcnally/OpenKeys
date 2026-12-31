@@ -12,7 +12,7 @@ const kidSong = (id: string): KidSong => {
 const names = (midis: number[]) => midis.map((m) => 'C D EF G A B'[m % 12]).join('');
 
 describe('kid chords', () => {
-  it('plays the C-position chords beginner books teach, or the chord note alone from C3', () => {
+  it('plays root-position chords below middle C, or the chord\'s own note alone', () => {
     const s = kidSong('twinkle');
     const at = (notes: { startBeat: number; midi: number }[], beat: number) => notes.filter((n) => n.startBeat === beat).map((n) => n.midi);
     const three = chordPart(s.score, s.chart!, 3);
@@ -20,12 +20,13 @@ describe('kid chords', () => {
     const segs = chordSegments(s.score, s.chart!);
     // Twinkle: C | F C | … | G7 C
     expect(names(at(three, segs[0].startBeat))).toBe('CEG');
-    expect(names(at(three, segs[1].startBeat))).toBe('CFA');
+    expect(at(three, segs[0].startBeat)).toEqual([48, 52, 55]);
+    // F = F A C and G7 = G B D, just below C3 so the top note stays under middle C.
+    expect(at(three, segs[1].startBeat)).toEqual([41, 45, 48]);
     const g7 = segs.find((x) => x.symbol === 'G7')!;
-    // G7 = B F G: the little finger slips down from C to B.
-    expect(at(three, g7.startBeat)).toEqual([47, 53, 55]);
-    expect(at(one, g7.startBeat)).toEqual([55]);
-    expect(at(one, segs[1].startBeat)).toEqual([53]);
+    expect(at(three, g7.startBeat)).toEqual([43, 47, 50]);
+    expect(at(one, g7.startBeat)).toEqual([43]);
+    expect(at(one, segs[1].startBeat)).toEqual([41]);
     // Held for the chord's whole length.
     for (const n of three) {
       const seg = segs.find((x) => x.startBeat === n.startBeat)!;
@@ -34,16 +35,16 @@ describe('kid chords', () => {
     }
   });
 
-  it('names chords as played, with their keys; other keys and chords stay in the octave from C3', () => {
-    expect(chordShape('G', 3, true)).toEqual({ name: 'G7', keys: [47, 53, 55], letters: 'B F G' });
-    expect(chordShape('F', 3, true).letters).toBe('C F A');
-    expect(chordShape('G', 1, true)).toEqual({ name: 'G', keys: [55], letters: 'G' });
-    // Minuet in G: G is home there, not G7.
-    expect(chordShape('G', 3, false)).toEqual({ name: 'G', keys: [50, 55, 59], letters: 'D G B' });
-    expect(chordShape('Dm', 3, true).letters).toBe('D F A');
-    expect(chordShape('D', 3, false).letters).toBe('D F♯ A');
+  it('names chords as a chord chart does, with their keys, and plays G7 as G', () => {
+    expect(chordShape('G7', 3)).toEqual({ name: 'G', keys: [43, 47, 50], letters: 'G B D' });
+    expect(chordShape('F', 3).letters).toBe('F A C');
+    expect(chordShape('C', 3)).toEqual({ name: 'C', keys: [48, 52, 55], letters: 'C E G' });
+    expect(chordShape('G', 1)).toEqual({ name: 'G', keys: [43], letters: 'G' });
+    expect(chordShape('Dm', 3)).toEqual({ name: 'Dm', keys: [50, 53, 57], letters: 'D F A' });
+    expect(chordShape('D', 3).letters).toBe('D F♯ A');
+    expect(chordShape('Am', 3).keys).toEqual([45, 48, 52]);
     const chords = partChords(kidSong('twinkle'), 'chords');
-    expect(chords.find((c) => c.symbol === 'G7')?.name).toBe('G7');
+    expect(chords.find((c) => c.symbol === 'G7')?.name).toBe('G');
     expect(partChords(kidSong('twinkle'), 'tune')).toEqual([]);
   });
 

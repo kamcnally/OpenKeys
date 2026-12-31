@@ -186,8 +186,8 @@ frustrating feedback**. This file records those choices and why.
     are filled in the yellow note colour. A soft bell sounds on each right note and a short piano arpeggio
     ends the song; any piano key starts a song or plays it again, so the child never needs the mouse. A
     grown-up leaves kid mode by holding the corner button for two seconds; `?kid` in the address opens it.
-    The keyboard always shows the same three octaves, C3 to B5 (plus the B below, for the left hand's G7
-    chord, #55), whatever the song: a layout that changed
+    The keyboard always shows the same three octaves, C3 to B5 (plus F2 to B2 below, for the left hand's F
+    and G chords, #55), whatever the song: a layout that changed
     from song to song confused the child. A Listen button plays the whole song (both hands) at the same
     speed without waiting, so the child can hear the rhythm first. Kid songs come in three groups (Very easy, A bit harder,
     Classical), every melody inside those three octaves. Each song starts with enough lead-in (Flow) or
@@ -245,13 +245,13 @@ frustrating feedback**. This file records those choices and why.
     the chords in the left hand while the app plays the tune: first one note per chord (C, F, G), then all
     three, then tune and chords together, first with one note and then with three. The chords come from the
     chart each song already has for its backing music (#46–48), so there is nothing new to keep in step.
-    The chords are the ones beginner piano books teach in C position, left little finger on the C below
-    middle C: C = C E G, F = C F A, and G played as G7 = B F G (the little finger slips down to B, so the
-    kid keyboard shows that one B below its three octaves). The hand stays in one place; root position
-    (F A C, G B D) comes later in the books, and its top notes would land on the tune's keys. The screen
-    names each chord with its keys ("G7", "B F G"), as the books write it. Other chords, and songs in other
-    keys (Minuet in G), keep every note in the octave from C3 with no 7th. One-note chords play the chord's
-    own note from that C. Each chord is held for its whole length, so it is written as one note on
+    The chords are root position, as children's chord charts draw them: the chord's own note at the
+    bottom, C = C E G, F = F A C, G = G B D, with no 7th (a G7 in a chart is played as G, so Jingle Bells
+    needs only C, F and G). A C-position version (F = C F A, G7 = B F G) was tried first and read as more
+    complicated than the charts families have. Each chord sits as high as it can below middle C, clear of
+    the tune: C from C3, F and G just below it (F2 A2 C3, G2 B2 D3), so the kid keyboard shows F2 to B2
+    below its three octaves. The screen names each chord with its keys ("G", "G B D"). One-note chords play
+    the chord's own note, the bottom of that shape. Each chord is held for its whole length, so it is written as one note on
     the bass staff the staff view now draws for the left hand. "Meet the chords" holds each of a song's
     chords for two slow bars in Wait mode before the song. Stars are kept per step (the tune keeps its old
     key), the end screen offers the next step at 2 stars or more, and the song list shows the stars and the
