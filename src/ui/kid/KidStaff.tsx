@@ -116,8 +116,8 @@ export function KidStaff({ score, lookAheadSec }: Props) {
 
         for (const n of st.notes) {
           const mark = practiceLive.marks.get(n.id);
-          // A note still to play never slides past the line: it waits on it.
-          const x = mark ? playX + (n.startBeat - beat) * pxPerBeat : Math.max(playX, playX + (n.startBeat - beat) * pxPerBeat);
+          // A note still to play never slides past the line: it waits on it (except in Listen, which never waits).
+          const x = mark || practiceLive.listening ? playX + (n.startBeat - beat) * pxPerBeat : Math.max(playX, playX + (n.startBeat - beat) * pxPerBeat);
           if (x + s * 3 < clefRight || x - s * 3 > w) continue;
           const step = st.stepOf(n.midi);
           const y = yOf(step);
@@ -127,7 +127,7 @@ export function KidStaff({ score, lookAheadSec }: Props) {
           const beside = chordBeside(chord).has(step);
           // Black until played; then green for right, red for wrong.
           const fill = mark ? kidMarkColor(mark, false) : ink;
-          const past = x < playX - s && !!mark;
+          const past = x < playX - s && (!!mark || practiceLive.listening);
           const shape = noteShape(n.durationBeats);
           const rx = s * (shape.stem ? 0.7 : 0.8);
           const hx = beside ? x + rx * 1.86 : x;

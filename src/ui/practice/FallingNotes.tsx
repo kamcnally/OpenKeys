@@ -114,8 +114,8 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
         if (!k) continue;
         const mark = practiceLive.marks.get(n.id);
         const kid = !!noteColor && practised(n.hand);
-        // Kid mode: a note still to play rests on the keys while the music waits, never sinks into them.
-        const sink = kid && !mark ? Math.max(0, yOf(n.startBeat) - h) : 0;
+        // Kid mode: a note still to play rests on the keys while the music waits, never sinks into them (Listen never waits).
+        const sink = kid && !mark && !practiceLive.listening ? Math.max(0, yOf(n.startBeat) - h) : 0;
         const top = yOf(n.startBeat + n.durationBeats) - sink;
         const bottom = yOf(n.startBeat) - sink;
         if (bottom < 0 || top > h) continue;

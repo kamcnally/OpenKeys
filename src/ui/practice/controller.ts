@@ -191,6 +191,7 @@ class PracticeController {
     if (opts.mode === 'listen') this.unsubs.push(engine.player.scheduled.on((n) => this.animateKey(n.midi, n.hand, n.time, n.upTime)));
     session.start();
     practiceLive.running = true;
+    practiceLive.listening = opts.mode === 'listen';
     const startBeat = session.rangeStartBeat;
     practiceLive.countIn = config.countInBars > 0 ? { startBeat, beats: config.countInBars * measureLengthBeats(timeSignatureAt(score.timeSignatures, startBeat)) } : null;
     this.stateChange.emit(session.state);
@@ -316,6 +317,7 @@ class PracticeController {
     const s = this.session;
     this.session = null;
     practiceLive.running = false;
+    practiceLive.listening = false;
     practiceLive.countIn = null;
     liveKeys.setUpcoming(new Map());
     if (s) {

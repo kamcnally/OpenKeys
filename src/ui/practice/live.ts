@@ -22,6 +22,8 @@ class PracticeLive {
   flashes = new Map<number, { kind: 'hit' | 'wrong' | 'missed'; until: number }>();
   loop: { startBeat: number; endBeat: number } | null = null;
   running = false;
+  /** Listen: the app plays the song itself, so no note waits for the child. */
+  listening = false;
   /** Set while a take counts in: the beat the music starts on and how long the count-in is. */
   countIn: { startBeat: number; beats: number } | null = null;
   private listeners = new Set<() => void>();
