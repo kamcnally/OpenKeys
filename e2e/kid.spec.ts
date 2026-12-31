@@ -309,3 +309,21 @@ test('kid mode: the chords warm-up, then the song in chords, then the next step'
   await what.getByRole('radio', { name: 'Tune', exact: true }).click();
   await expect(tile.getByRole('img', { name: '0 of 3 stars' })).toBeVisible();
 });
+
+test('kid mode: a press near the edge of a button still counts, though the button shrinks while pressed', async ({ page }) => {
+  await page.goto('/?kid');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  // Press 6 px in from the left edge (mid-height, inside a pill's round end), hold until the press
+  // animation has shrunk the control, then let go.
+  const pressEdge = async (name: RegExp) => {
+    const box = (await page.getByRole('button', { name }).boundingBox())!;
+    await page.mouse.move(box.x + 6, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(400);
+    await page.mouse.up();
+  };
+  await pressEdge(/Mary Had a Little Lamb/);
+  await expect(page.getByRole('button', { name: /Listen/ })).toBeVisible();
+  await pressEdge(/Listen/);
+  await expect(page.getByRole('button', { name: /Stop/ })).toBeVisible();
+});
