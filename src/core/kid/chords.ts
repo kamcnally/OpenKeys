@@ -10,10 +10,10 @@ export type KidPart = 'tune' | 'roots' | 'chords' | 'bothRoots' | 'both';
 
 export const KID_PARTS: readonly { part: KidPart; label: string }[] = [
   { part: 'tune', label: 'Tune' },
-  { part: 'roots', label: '1-note chords' },
-  { part: 'chords', label: 'Chords' },
-  { part: 'bothRoots', label: 'Tune + 1 note' },
-  { part: 'both', label: 'Tune + chords' },
+  { part: 'roots', label: 'Left hand: one note' },
+  { part: 'chords', label: 'Left hand: chords' },
+  { part: 'bothRoots', label: 'Both hands: one note' },
+  { part: 'both', label: 'Both hands' },
 ];
 
 export function partLabel(part: KidPart): string {
@@ -129,9 +129,10 @@ export function distinctChords(chart: string): string[] {
  * "Meet the chords": each chord of a song held for two slow bars, then back to the first, played in
  * Wait mode before the song itself. Built as a score with a chart, like the songs.
  */
-export function warmUpSong(song: KidSong): KidSong | null {
+export function warmUpSong(song: KidSong, only?: readonly string[]): KidSong | null {
   if (!song.chart) return null;
-  const chords = distinctChords(song.chart);
+  // Only some chords (the new ones), else all of the song's.
+  const chords = only?.length ? [...only] : distinctChords(song.chart);
   const bars = [...chords.flatMap((c) => [c, c]), chords[0]];
   const score: Score = {
     id: `${song.id}:warm-up`,

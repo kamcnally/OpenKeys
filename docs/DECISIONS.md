@@ -270,3 +270,45 @@ frustrating feedback**. This file records those choices and why.
     downloads (backups, recordings): use OpenKeys in Chrome for those. The page still comes from the website,
     so a web deploy updates the app. Its storage is the app's own, not Chrome's: progress from the TWA does
     not carry over, except through a backup file.
+57. **Kids only, and a grown-ups panel instead of settings on the child's screens.** Children's apps
+    show the child one button and keep the rest behind a parent gate; kid mode was showing 13 chips
+    (part, mode, speed, music, view) before Play, words a child of 5 to 8 can't use
+    (`docs/research/kid-mode-vs-competitors.md`). Holding the corner button for 2 seconds (unchanged) now
+    opens a **Grown-ups** panel inside the kid shell: how songs play (the part, Flow or Wait, speed,
+    backing music, falling notes or staff; these replace the song screen's chips from #48, #49 and #55),
+    progress (days played this week and in the last 4 weeks, stars, reset), and the Settings screen's own
+    input, sound check and keyboard range. **Kids only** (in the panel and in Settings › Practice) makes the
+    app kid mode and nothing else: it opens there, and no switch elsewhere can leave it; the panel's
+    "Leave kid mode" appears only when kids only is off. The child's screens keep only what a child acts
+    on: songs, Play, Listen, Stop and Back. Days played are local dates in `kidDays`, the last 60, written
+    when a take finishes. A 2-second hold is a light gate; it was kept on purpose.
+58. **Kid mode follows a path: one Next step, with new things brought in just before they are needed.**
+    Children's piano apps are built around "what next", and kid mode only had a grid of songs. A big
+    **Next** tile now sits above the songs; the grid stays for free choice, and a song tile plays the
+    part the child has reached. The path (`src/core/kid/path.ts`) is a hand-written order of songs and
+    parts (`KID_PATH_ORDER`), and `buildPath` puts a short **meet** step before the first song that needs
+    something new. The meet steps are: middle C (the two-black-key landmark); new notes, with finger
+    numbers (the song's fingering, else C position); new note lengths (Flow with the click, so the
+    length is heard and seen; Flow does not grade timing, so this brings the length in rather than
+    tests it); the left hand; new chords at each size (one note, then three), the old "Meet the
+    chords" warm-up now played as a step with only the new chords plus one known; and the music staff
+    after four tunes, which then becomes the note view. The order follows the research behind #57:
+    sound before symbol (Hoffman Academy, Kodály, Gordon), so a song not played yet offers **Listen**
+    first; the five C-position notes and steady beats first and the staff later (Faber's Primer order;
+    a study of 7-11-year-olds found the middle-C start reads faster early on); and songs mixed rather
+    than one song's five parts back to back, because interleaving helps long-term learning. A song
+    step counts as done at 2 stars, a meet step when finished. The grown-ups panel can choose a fixed
+    part instead ("Follow the path" is the default), shows the path with what is done and next, and
+    can start the child further on or back ("Start here", `kidPathStart`). Part names are now in the
+    child's words: Tune, Left hand: one note, Left hand: chords, Both hands: one note, Both hands.
+59. **Late in the path, tunes the child knows come back as "Notes only".** Reviews of Simply Piano
+    describe children who stall after months of playing by colour and letter, never reading the
+    notes. So, well after the staff (#58), four tunes the child has already played (Mary, Hot Cross
+    Buns, Twinkle, Ode to Joy) come back as notes-only steps, after one short **Read the notes** meet
+    step. A notes-only step is always the staff and always waits. It draws no letters under the
+    staff and no colour disc at the play line, and the key to play does not light up until a wrong
+    note (then it stays lit until the right one). That is a faded prompt: help comes back only when
+    it is needed. The keys keep their colours and letters, so the child goes from the staff to a note
+    name, which is the reading step. The tune is already familiar (sound before symbol), so a
+    notes-only step does not ask for Listen first when the tune has been played. Its stars are kept
+    apart from the tune's (`<song>:read`).

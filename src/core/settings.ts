@@ -65,6 +65,12 @@ export interface Settings {
   kidTempo: number;
   /** Open in kid mode on every launch, even after a grown-up left it. */
   kidOnLaunch: boolean;
+  /** Kids only: the app is kid mode and nothing else; the corner button opens a grown-ups panel inside it. */
+  kidOnly: boolean;
+  /** Kid mode follows the path (#58): the Next step, and song tiles play the part reached. Off: every song plays `kidPart`. */
+  kidPath: boolean;
+  /** Path steps before this index count as done (a grown-up's "Start here"). */
+  kidPathStart: number;
   /** Kid mode: what the child plays (the tune, the chords or both); see core/kid/chords. */
   kidPart: KidPart;
 }
@@ -110,6 +116,9 @@ export const DEFAULT_SETTINGS: Settings = {
   kidPractice: 'flow',
   kidTempo: 0.8,
   kidOnLaunch: false,
+  kidOnly: false,
+  kidPath: true,
+  kidPathStart: 0,
   kidPart: 'tune',
 };
 

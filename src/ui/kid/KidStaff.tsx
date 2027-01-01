@@ -11,6 +11,8 @@ interface Props {
   /** The notes the child plays: right hand on a treble staff, left hand on a bass staff. */
   score: Score;
   lookAheadSec: number;
+  /** Letters under the staff and a colour disc at the play line (off for notes only, #59). */
+  labels?: boolean;
 }
 
 /** A note the music waited for still counts as right for a child: show it green, not grey. */
@@ -22,9 +24,9 @@ export function kidMarkColor(mark: TimingVerdict, dark: boolean): string {
  * Kid staff view: real written notes (heads, stems, flags, dots, sharps), black on baby-pink paper,
  * slide from right to left to the play line, and stop there when Flow waits. The right hand reads
  * a treble staff, the left hand a bass staff below it. The letter name sits under the staff as a
- * reading aid (a chord's letters stacked, highest on top). Canvas, decoupled from React.
+ * reading aid (a chord's letters stacked, highest on top), unless `labels` is off. Canvas, decoupled from React.
  */
-export function KidStaff({ score, lookAheadSec }: Props) {
+export function KidStaff({ score, lookAheadSec, labels = true }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -144,7 +146,7 @@ export function KidStaff({ score, lookAheadSec }: Props) {
             ctx.stroke();
           }
           // Time to play: a flat disc in the key's colour behind the note at the play line.
-          if (!mark && Math.abs(x - playX) < pxPerBeat * 0.6) {
+          if (labels && !mark && Math.abs(x - playX) < pxPerBeat * 0.6) {
             ctx.fillStyle = kidColor(n.midi);
             ctx.globalAlpha = 0.45;
             ctx.beginPath();
@@ -157,12 +159,14 @@ export function KidStaff({ score, lookAheadSec }: Props) {
           drawNote(ctx, hx, y, step, s, rx, ry, beside ? { ...shape, stem: false, flags: 0 } : shape, fill, ink, col.bg, up, shape.stem);
           if (isBlackKey(n.midi)) drawSharp(ctx, x - rx - s * 0.75, y, s, ink);
           // Letter name under the staff, a small aid while the child learns to read the notes.
-          const row = chord.length - 1 - chord.indexOf(step);
-          ctx.fillStyle = col.text;
-          ctx.font = `500 ${Math.round(s * 0.8)}px Inter, system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(kidLabel(n.midi), x, letterY + row * s * 0.95);
+          if (labels) {
+            const row = chord.length - 1 - chord.indexOf(step);
+            ctx.fillStyle = col.text;
+            ctx.font = `500 ${Math.round(s * 0.8)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(kidLabel(n.midi), x, letterY + row * s * 0.95);
+          }
           ctx.globalAlpha = 1;
         }
         // Clef last, over a plain margin, so notes that have gone by slide under it.
@@ -188,7 +192,7 @@ export function KidStaff({ score, lookAheadSec }: Props) {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [score, lookAheadSec]);
+  }, [score, lookAheadSec, labels]);
 
   return (
     <div className="falling-wrap">

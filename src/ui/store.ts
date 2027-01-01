@@ -72,8 +72,8 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const stored = await kvGet<Partial<Settings>>('settings');
       const settings = mergeSettings(stored);
-      // A ?kid link, or a grown-up's "open in kid mode every time", starts in kid mode.
-      if ((KID_LINK || settings.kidOnLaunch) && !settings.kidMode) {
+      // A ?kid link, a grown-up's "open in kid mode every time" or kids only starts in kid mode.
+      if ((KID_LINK || settings.kidOnLaunch || settings.kidOnly) && !settings.kidMode) {
         Object.assign(settings, { kidMode: true, onboarded: true });
         void kvSet('settings', settings);
       }

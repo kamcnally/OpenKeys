@@ -35,7 +35,12 @@ export function SettingsScreen() {
             <label className="check">
               <input type="checkbox" checked={s.kidOnLaunch} onChange={bool('kidOnLaunch')} /> Open in kid mode every time
             </label>
-            <p className="small muted" style={{ margin: 0 }}>To leave kid mode, hold the round button in its top corner for 2 seconds.</p>
+            <label className="check">
+              <input type="checkbox" checked={s.kidOnly} onChange={bool('kidOnly')} /> Kids only: the rest of the app can't be opened
+            </label>
+            <p className="small muted" style={{ margin: 0 }}>
+              In kid mode, hold the round button in the top corner for 2 seconds to open the grown-ups panel: input, play options and progress. With kids only off, you can leave kid mode from there.
+            </p>
             <div className="row">
               <button className="btn small" onClick={() => update({ kidMode: true })}>
                 Open kid mode

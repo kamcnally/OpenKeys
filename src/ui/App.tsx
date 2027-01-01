@@ -175,7 +175,8 @@ export function App() {
     };
   }, []);
 
-  const kidMode = useApp((s) => s.settings.kidMode);
+  // Kids only keeps the kid shell even if kidMode is switched off somewhere.
+  const kidMode = useApp((s) => s.settings.kidMode || s.settings.kidOnly);
   const settingsLoaded = useApp((s) => s.settingsLoaded);
   // A ?kid link turned kid mode on while loading settings; tidy the address so leaving it sticks.
   useEffect(() => {

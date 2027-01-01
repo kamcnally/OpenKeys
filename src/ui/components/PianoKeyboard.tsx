@@ -16,6 +16,8 @@ interface Props {
   /** Kid mode: each key carries its note colour (`--note-color`) and a big letter. */
   noteColor?: (midi: number) => string;
   noteLabel?: (midi: number) => string;
+  /** Light up the keys to play next (off for kid mode's notes only, until a wrong note). */
+  hints?: boolean;
 }
 
 interface KeyGeom {
@@ -54,7 +56,7 @@ function layout(low: number, high: number): KeyGeom[] {
  * (no React re-render per note). Doubles as the virtual input: pointer presses (with glide),
  * velocity from how far down the key you press.
  */
-export function PianoKeyboard({ low, high, height = 120, labels = 'c', keyHintsBase = null, onPress, onRelease, noteColor, noteLabel }: Props) {
+export function PianoKeyboard({ low, high, height = 120, labels = 'c', keyHintsBase = null, onPress, onRelease, noteColor, noteLabel, hints = true }: Props) {
   const keys = useMemo(() => layout(low, high), [low, high]);
   const ref = useRef<HTMLDivElement>(null);
   const els = useRef(new Map<number, HTMLDivElement>());
@@ -66,7 +68,7 @@ export function PianoKeyboard({ low, high, height = 120, labels = 'c', keyHintsB
         // Keys the app plays (listen mode) look pressed, in their hand's colour when it has one.
         const played = liveKeys.pressed.has(midi) ? undefined : liveKeys.playingHand(midi);
         const mark = liveKeys.pressed.get(midi) ?? (played === null ? 'down' : undefined);
-        const up = liveKeys.upcoming.get(midi);
+        const up = hints ? liveKeys.upcoming.get(midi) : undefined;
         el.classList.toggle('down', mark === 'down');
         el.classList.toggle('hit', mark === 'hit');
         el.classList.toggle('wrong', mark === 'wrong');
@@ -79,7 +81,7 @@ export function PianoKeyboard({ low, high, height = 120, labels = 'c', keyHintsB
     };
     apply();
     return liveKeys.subscribe(apply);
-  }, [keys]);
+  }, [keys, hints]);
 
   const keyAt = (x: number, y: number): { midi: number; vel: number } | null => {
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
