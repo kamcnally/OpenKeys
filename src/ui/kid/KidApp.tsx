@@ -16,6 +16,7 @@ import { KeyDots, KidPlay, type KidCurrent } from "./KidPlay";
 import { KidGrownUps } from "./KidGrownUps";
 import { KID_STARS_KEY } from "./colors";
 import { KID_NOTE_COLORS } from "../design/palette";
+import { keepScreenOn } from "../wakeLock";
 
 /** Songs a grown-up imported in the Library (kept on this device only), played as written. */
 function useMySongs(): KidSong[] {
@@ -76,6 +77,12 @@ export function KidApp() {
   // Kid mode keeps whatever input a grown-up chose; MIDI reconnects by itself if it was allowed.
   useEffect(() => {
     void runtime.resumeMidi();
+  }, []);
+
+  // The screen stays on in kid mode, on the song list too, not only while a song is open.
+  useEffect(() => {
+    keepScreenOn(true, "kid");
+    return () => keepScreenOn(false, "kid");
   }, []);
 
   const open = (c: KidCurrent) => {

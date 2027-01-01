@@ -1,7 +1,9 @@
 /**
- * Keeps the screen on while a piece is open. The browser drops a wake lock whenever the page is
- * hidden (another app, the screen switched off), so it is taken again when the page is back.
+ * Keeps the screen on while a piece is open, or for as long as kid mode is open (a child can't wake
+ * the tablet up again easily). The browser drops a wake lock whenever the page is hidden (another
+ * app, the screen switched off), so it is taken again when the page is back.
  */
+const reasons = new Set<string>();
 let wanted = false;
 let lock: WakeLockSentinel | null = null;
 let pending = false;
@@ -27,9 +29,12 @@ async function acquire(): Promise<void> {
   }
 }
 
-export function keepScreenOn(on: boolean): void {
-  wanted = on;
-  if (on) {
+/** Asks for the screen to stay on (or stops asking) for one reason; it stays on while any reason asks. */
+export function keepScreenOn(on: boolean, reason = 'piece'): void {
+  if (on) reasons.add(reason);
+  else reasons.delete(reason);
+  wanted = reasons.size > 0;
+  if (wanted) {
     void acquire();
   } else if (lock) {
     const l = lock;

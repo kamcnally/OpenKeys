@@ -91,6 +91,19 @@ describe('screen wake lock', () => {
     expect(active(api)).toBe(0);
   });
 
+  it('stays on while kid mode asks, though a piece is closed', async () => {
+    const { api, keepScreenOn } = await load();
+    keepScreenOn(true, 'kid');
+    keepScreenOn(true);
+    await settle();
+    keepScreenOn(false); // the child leaves a song for the song list
+    await settle();
+    expect(active(api)).toBe(1);
+    keepScreenOn(false, 'kid');
+    await settle();
+    expect(active(api)).toBe(0);
+  });
+
   it('releases a lock that arrives after the piece was closed', async () => {
     const { api, keepScreenOn } = await load();
     keepScreenOn(true);
